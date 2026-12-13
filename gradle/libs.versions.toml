@@ -1,52 +1,50 @@
 [versions]
-agp = "9.1.1"
+agp = "9.5.3"
 android-compileSdk = "37"
+android-compileSdkMinor = "1"
 android-minSdk = "28"
 android-targetSdk = "36"
 androidx-activity = "1.13.0"
-androidx-appcompat = "1.7.1"
-androidx-core = "1.18.0"
+androidx-appcompat = "1.8.0"
+androidx-core = "1.19.1"
 androidx-espresso = "3.7.0"
-androidx-lifecycle = "2.11.0-beta01"
+androidx-lifecycle = "2.11.0"
 androidx-testExt = "1.3.0"
-coilNetworkKtor3 = "3.4.0"
-composeMultiplatform = "1.11.0"
-datastorePreferencesCore = "1.2.1"
+coilNetworkKtor3 = "3.7.0"
+composeMultiplatform = "1.13.0"
+datastorePreferencesCore = "1.3.0"
 junit = "4.13.2"
-kotlin = "2.4.10"
+kotlin = "2.5.0"
 kotlinxCoroutinesPlayServices = "1.11.0"
-ktorClientAndroid = "3.5.0"
+ktorClientAndroid = "3.6.2"
 kotlinx-coroutines = "1.11.0"
-material3 = "1.11.0-alpha07"
+material3 = "1.13.0"
 material-icons-extended = "1.7.3"
-media3Exoplayer = "1.10.1"
-multiplatform-nav3-ui = "1.0.0-alpha05"
-compose-multiplatform-adaptive = "1.3.0-alpha02"
-compose-multiplatform-lifecycle = "2.10.0-alpha05"
-coilCompose = "3.4.0"
-ksp = "2.3.6"
+media3Exoplayer = "1.11.1"
+multiplatform-nav3-ui = "1.2.0"
+compose-multiplatform-adaptive = "1.3.0"
+compose-multiplatform-lifecycle = "2.11.0"
+coilCompose = "3.7.0"
+ksp = "2.3.15"
 koin = "4.2.2"
-okio = "3.17.0"
+okio = "3.18.2"
 pagingCommon = "3.3.0-alpha02-0.5.1"
-pagingCommonVersion = "3.5.0"
-playServicesAds = "25.4.0"
-room = "2.8.4"
+pagingCommonVersion = "3.5.3"
+playServicesAds = "25.5.0"
+room = "2.8.5"
 kotlinxDatetime = "0.8.0"
-sqlite = "2.6.2"
-compottie = "2.0.0"
-supabase = "3.6.0"
-revenuecat-kmp = "3.3.1"
-aboutlibraries = "15.0.4"
-buildKonfig = "0.22.0"
-playServicesAdsApi = "25.4.0"
-googleGmsGoogleServices = "4.5.0"
-firebaseCommonKtx = "22.1.0"
-firebaseBom = "34.2.0"
-googleFirebaseCrashlytics = "3.0.7"
-firebaseCommonKtxVersion = "22.1.0"
+sqlite = "2.7.1"
+compottie = "2.4.0"
+supabase = "3.9.0"
+revenuecat-kmp = "4.4.0"
+aboutlibraries = "15.3.0"
+buildKonfig = "0.24.1"
+playServicesAdsApi = "25.5.0"
+googleGmsGoogleServices = "4.6.0"
+firebaseBom = "35.3.0"
+googleFirebaseCrashlytics = "3.0.8"
 play-app-update = "2.1.0"
 play-review = "2.0.2"
-firebaseConfig = "23.1.0"
 
 
 
@@ -106,6 +104,7 @@ ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktorCli
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
+kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
 ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktorClientAndroid" }
 ktor-serialization-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktorClientAndroid" }
 ktor-client-cio = { module = "io.ktor:ktor-client-cio", version.ref = "ktorClientAndroid" }
@@ -132,8 +131,7 @@ firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 firebase-inappmessaging-display = { module = "com.google.firebase:firebase-inappmessaging-display" }
-firebase-common-ktx = { group = "com.google.firebase", name = "firebase-common-ktx", version.ref = "firebaseCommonKtxVersion" }
-firebase-config = { group = "com.google.firebase", name = "firebase-config", version.ref = "firebaseConfig" }
+firebase-config = { module = "com.google.firebase:firebase-config" }
 
 [plugins]
 androidApplication = { id = "com.android.application", version.ref = "agp" }

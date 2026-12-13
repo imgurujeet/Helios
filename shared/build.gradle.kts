@@ -72,7 +72,11 @@ kotlin {
     
     android {
        namespace = "ai.achaialabs.helios.shared"
-       compileSdk = libs.versions.android.compileSdk.get().toInt()
+       compileSdk {
+           version = release(libs.versions.android.compileSdk.get().toInt()) {
+               minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+           }
+       }
        minSdk = libs.versions.android.minSdk.get().toInt()
     
        compilerOptions {
@@ -163,9 +167,7 @@ kotlin {
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)
-            implementation(
-                "org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2"
-            )
+            implementation(libs.kotlinx.coroutines.test)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)

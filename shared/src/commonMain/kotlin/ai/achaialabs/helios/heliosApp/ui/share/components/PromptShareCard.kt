@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package ai.achaialabs.helios.heliosApp.ui.share.components
 
 import ai.achaialabs.helios.heliosApp.ui.share.model.SharePromptUi

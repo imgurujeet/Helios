@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package ai.achaialabs.helios.heliosApp.ui.viewall
 
 import ai.achaialabs.helios.heliosApp.ad.NativeAdCard

@@ -64,7 +64,7 @@ fun PromptButtonGroup(
             shapes = ButtonGroupDefaults.connectedLeadingButtonShapes().copy(
                 checkedShape = RoundedCornerShape(50)
             ),
-            colors = ToggleButtonDefaults.toggleButtonColors(
+            colors = ToggleButtonDefaults.colors(
 
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(0.6f),
                 contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
@@ -94,7 +94,7 @@ fun PromptButtonGroup(
             shapes = ButtonGroupDefaults.connectedMiddleButtonShapes().copy(
                 checkedShape = RoundedCornerShape(50)
             ),
-            colors = ToggleButtonDefaults.toggleButtonColors(
+            colors = ToggleButtonDefaults.colors(
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(0.6f),
                 contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 checkedContainerColor = Color(0xFFF59E0B),
@@ -127,7 +127,7 @@ fun PromptButtonGroup(
             shapes = ButtonGroupDefaults.connectedTrailingButtonShapes().copy(
                 checkedShape = RoundedCornerShape(50)
             ),
-            colors = ToggleButtonDefaults.toggleButtonColors(
+            colors = ToggleButtonDefaults.colors(
 
                 containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(0.6f),
                 contentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f),
