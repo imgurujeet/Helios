@@ -8,7 +8,10 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 class PushNotificationServiceImpl(
@@ -17,22 +20,41 @@ class PushNotificationServiceImpl(
 
     companion object {
         private const val TAG = "FCM"
+        private const val REGISTRATION_TIMEOUT_MS = 10_000L
     }
 
     private val messaging = FirebaseMessaging.getInstance()
 
-    override suspend fun getToken(): String? =
-        suspendCancellableCoroutine { continuation ->
-            messaging.token
-                .addOnSuccessListener { token ->
-                    Log.d(TAG, "FCM Token: $token")
-                    continuation.resume(token)
-                }
-                .addOnFailureListener { exception ->
-                    Log.e(TAG, "Failed to fetch FCM token", exception)
-                    continuation.resume(null)
-                }
+    /**
+     * Returns this device's push ID for the backend (saved in user_fcm_tokens).
+     *
+     * firebase-messaging 26: register() replaces the deprecated getToken(); the ID is delivered
+     * to HeliosMessagingService.onRegistered (cached or new) and read back via FcmRegistration.
+     * The server sends to it exactly like the old token.
+     */
+    override suspend fun getToken(): String? {
+        val registered = suspendCancellableCoroutine { continuation ->
+            try {
+                messaging.register()
+                    .addOnSuccessListener { continuation.resume(true) }
+                    .addOnFailureListener { exception ->
+                        Log.e(TAG, "FCM registration failed", exception)
+                        continuation.resume(false)
+                    }
+            } catch (e: IllegalStateException) {
+                // Thrown if firebase_messaging_installation_id_enabled is missing from the manifest.
+                Log.e(TAG, "FCM register() unavailable", e)
+                continuation.resume(false)
+            }
         }
+        if (!registered) return FcmRegistration.id.value
+
+        val id = withTimeoutOrNull(REGISTRATION_TIMEOUT_MS) {
+            FcmRegistration.id.filterNotNull().first()
+        }
+        if (id == null) Log.w(TAG, "Timed out waiting for onRegistered")
+        return id
+    }
 
     override fun subscribeToTopic(topic: String) {
         messaging.subscribeToTopic(topic)
@@ -54,18 +76,24 @@ class PushNotificationServiceImpl(
             }
     }
 
+    // unregister() replaces the deprecated deleteToken() (which throws in installation-ID mode).
     override suspend fun deleteToken() =
         suspendCancellableCoroutine<Unit> { continuation ->
-
-            messaging.deleteToken()
-                .addOnSuccessListener {
-                    continuation.resume(Unit)
-                }
-                .addOnFailureListener {
-                    continuation.resume(Unit)
-                }
+            try {
+                messaging.unregister()
+                    .addOnSuccessListener {
+                        FcmRegistration.onUnregistered()
+                        continuation.resume(Unit)
+                    }
+                    .addOnFailureListener {
+                        Log.e(TAG, "FCM unregister failed", it)
+                        continuation.resume(Unit)
+                    }
+            } catch (e: IllegalStateException) {
+                Log.e(TAG, "FCM unregister() unavailable", e)
+                continuation.resume(Unit)
+            }
         }
-
 
     override fun isPermissionGranted(): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -37,6 +37,13 @@
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${ADMOB_APP_ID}" />
 
+        <!-- Firebase Messaging 26: use register()/onRegistered (Firebase Installation ID)
+             instead of the deprecated getToken()/onNewToken(). While this is true,
+             getToken()/deleteToken() throw, so the app must only call register()/unregister(). -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+
         <service
             android:name=".firebase.fcm.HeliosMessagingService"
             android:exported="false">

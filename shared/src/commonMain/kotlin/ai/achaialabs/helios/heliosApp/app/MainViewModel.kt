@@ -9,6 +9,8 @@ import ai.achaialabs.helios.heliosApp.data.remote.service.SubscriptionManager
 import ai.achaialabs.helios.heliosApp.domain.service.AdFreeAccessManager
 import ai.achaialabs.helios.heliosApp.domain.usecase.auth.IsLoggedInUseCase
 import ai.achaialabs.helios.heliosApp.domain.usecase.auth.LogoutUseCase
+import ai.achaialabs.helios.heliosApp.domain.usecase.fcm.UpdateFcmTokenUseCase
+import ai.achaialabs.helios.heliosApp.firebase.fcm.PushNotificationService
 import ai.achaialabs.helios.heliosApp.domain.usecase.review.LaunchReviewUseCase
 import ai.achaialabs.helios.heliosApp.domain.usecase.update.CheckForUpdateUseCase
 import ai.achaialabs.helios.heliosApp.firebase.analytics.AnalyticsService
@@ -39,6 +41,8 @@ class MainViewModel(
     private val remoteConfigService: RemoteConfigService,
     private val checkForUpdateUseCase: CheckForUpdateUseCase,
     private val adFreeAccessManager: AdFreeAccessManager,
+    private val pushNotificationService: PushNotificationService,
+    private val updateFcmTokenUseCase: UpdateFcmTokenUseCase,
 ) : ViewModel() {
 
     private val _appState = MutableStateFlow<AppState>(AppState.Loading)
@@ -137,6 +141,7 @@ class MainViewModel(
 
             _appState.value = AppState.Authenticated
 
+            syncPushRegistration()
 
             try {
 
@@ -360,6 +365,23 @@ class MainViewModel(
                     "previous_style" to currentStyle.name.lowercase()
                 )
             )
+        }
+    }
+
+    /**
+     * Saves this device's current push ID for an already signed-in user.
+     * Users who update from an older version stay logged in, so without this their
+     * user_fcm_tokens row would only hold the old token. Runs in the background and never fails startup.
+     */
+    private fun syncPushRegistration() {
+        viewModelScope.launch {
+            try {
+                pushNotificationService.getToken()?.let { updateFcmTokenUseCase(it) }
+            } catch (e: kotlin.coroutines.cancellation.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println("PUSH SYNC ERROR = ${e.message}")
+            }
         }
     }
 }

@@ -7,10 +7,18 @@ import com.google.firebase.messaging.RemoteMessage
 
 class HeliosMessagingService : FirebaseMessagingService() {
 
-    override fun onNewToken(token: String) {
-        super.onNewToken(token)
+    // Replaces the deprecated onNewToken(): called after register(), with the cached
+    // ID or a new one, and again whenever Firebase rotates it.
+    override fun onRegistered(id: String) {
+        super.onRegistered(id)
+        FcmRegistration.onRegistered(id)
+        Log.d("FCM", "Registered for push: $id")
+    }
 
-        Log.d("FCM", token)
+    override fun onUnregistered(id: String) {
+        super.onUnregistered(id)
+        FcmRegistration.onUnregistered()
+        Log.d("FCM", "Unregistered from push")
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
