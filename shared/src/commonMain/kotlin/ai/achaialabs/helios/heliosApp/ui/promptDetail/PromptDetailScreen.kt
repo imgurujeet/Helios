@@ -269,16 +269,18 @@ fun PromptDetailScreen(
                                             tools = uiState.tools,
                                             isLoading = uiState.isToolsLoading,
                                             onToolClick = {
+                                                // Copy the prompt itself (not the instructions), the same text
+                                                // that is passed to the AI app, so a manual paste matches.
+                                                val promptText = currentPrompt.content.promptText.orEmpty()
+
                                                 clipboardManager.setText(
-                                                    AnnotatedString(
-                                                        currentPrompt.content.description.orEmpty()
-                                                    )
+                                                    AnnotatedString(promptText)
                                                 )
 
                                                 appLauncher.launch(
                                                     packageId = it.id,
                                                     fallbackUrl = "https://google.com/search?q=${it.name}",
-                                                    promptText = currentPrompt.content.promptText.orEmpty()
+                                                    promptText = promptText
                                                 )
                                             }
                                         )
