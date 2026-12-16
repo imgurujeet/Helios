@@ -31,6 +31,22 @@ Each prompt shows its result (image or video), the exact prompt text, and the
 tool that works best. One tap copies the prompt and opens that tool (ChatGPT,
 Gemini, Runway and others) with the prompt ready to paste.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.jpg" width="250" alt="Home feed with hero carousel and Popular / Latest / Remix filter"/>
+  &nbsp;
+  <img src="docs/screenshots/constellations.jpg" width="250" alt="Constellations: categories as animated carousels"/>
+  &nbsp;
+  <img src="docs/screenshots/prompt_detail.jpg" width="250" alt="Prompt detail with ambient background and AI tool uplinks"/>
+</p>
+
+<p align="center">
+  <b>Home</b>: hero carousel, sliding filter, staggered feed &nbsp;·&nbsp;
+  <b>Constellations</b>: categories in carousels &nbsp;·&nbsp;
+  <b>Prompt detail</b>: image-tinted ambient background, one-tap AI tool launch
+</p>
+
 ## Features
 
 | | |
