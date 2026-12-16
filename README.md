@@ -129,7 +129,7 @@ Clean architecture with a unidirectional data flow, offline-first:
 │       │                     profile, favourite, share, media, navigation, components
 │       ├── androidMain/      Android actuals (ExoPlayer, Coil video, launchers, DB builder)
 │       └── iosMain/          iOS actuals
-├── docs/                     Feature notes and backend prompts
+├── docs/screenshots/         README screenshots
 └── gradle/libs.versions.toml Version catalog
 ```
 
@@ -187,16 +187,6 @@ Or pick the `androidApp` run configuration in Android Studio.
 ```bash
 ./gradlew :shared:testAndroidHostTest
 ```
-
-## Backend
-
-The app expects a Supabase project with `prompts`, `categories`, `tool`,
-`profiles` and a `prompts_with_user_state` view, plus realtime enabled on
-`prompts`. For the video-guide schema (`prompts.video_guide` JSON),
-media encoding rules and the admin-panel spec, see:
-
-- [`docs/VIDEO_PROMPTS_BACKEND_PROMPT.md`](docs/VIDEO_PROMPTS_BACKEND_PROMPT.md): backend and admin panel changes
-- [`docs/VIDEO_PROMPTS_CHANGES.md`](docs/VIDEO_PROMPTS_CHANGES.md): what changed in the app and how to test it
 
 ## Database migrations
 
