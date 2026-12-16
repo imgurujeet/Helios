@@ -6,6 +6,8 @@ import ai.achaialabs.helios.heliosApp.data.local.entity.ToolEntity
 import ai.achaialabs.helios.heliosApp.data.remote.dto.CategoryDto
 import ai.achaialabs.helios.heliosApp.data.remote.dto.PromptDto
 import ai.achaialabs.helios.heliosApp.data.remote.dto.ToolDto
+import ai.achaialabs.helios.heliosApp.data.remote.response.parseVideoGuide
+import kotlin.time.Clock
 import ai.achaialabs.helios.heliosApp.domain.filter.PromptFilter
 import ai.achaialabs.helios.heliosApp.domain.model.*
 
@@ -42,6 +44,9 @@ fun PromptDto.toEntity(): PromptEntity {
         tooId = tool?.id ?:"",
         tooName = tool?.name ?:"",
         tooIconUrl = tool?.iconUrl ?:"",
+        videoGuide = videoGuide,
+        // Every network write refreshes the timestamp; CacheMaintenance expires old, unused rows.
+        cachedAt = Clock.System.now().toEpochMilliseconds(),
     )
 }
 
@@ -61,7 +66,7 @@ fun PromptDto.toDomain(): Prompt {
         FeedMedia.Video(
             id = id,
             videoUrl = media.url,
-            thumbnailUrl = media.thumbnailUrl,
+            thumbnailUrl = media.thumbnailUrl?.takeIf { it.isNotBlank() },
             durationMs = media.durationMs,
             aspectRatio = media.aspectRatio
         )
@@ -88,7 +93,8 @@ fun PromptDto.toDomain(): Prompt {
         stats = PromptStats(likesCount = stats.likes, commentsCount = stats.comments, sharesCount = stats.shares),
         interactions = PromptInteractions(isLiked = isLiked, isBookmarked = isBookmarked),
         metadata = PromptMetadata(tags = tags, createdAt = createdAt),
-        isPremium = this.isPremium
+        isPremium = this.isPremium,
+        videoGuide = parseVideoGuide(videoGuide)
     )
 }
 

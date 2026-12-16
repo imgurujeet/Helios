@@ -15,6 +15,8 @@ val navConfig = SavedStateConfiguration {
             subclass(ViewAll::class, ViewAll.serializer())
             subclass(Search::class, Search.serializer())
             subclass(Favourite::class, Favourite.serializer())
+            subclass(Videos::class, Videos.serializer())
+            subclass(VideoReels::class, VideoReels.serializer())
 
         }
     }

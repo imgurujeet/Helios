@@ -25,3 +25,11 @@ data class PromptDetail(val promptId: String,val categoryId: String? = null) : N
 
 @Serializable
 data object Favourite : NavKey
+
+/** Videos tab: grid of video prompts. */
+@Serializable
+data object Videos : NavKey
+
+/** Full-screen reels player, opened at [promptId]. */
+@Serializable
+data class VideoReels(val promptId: String) : NavKey

@@ -11,6 +11,8 @@ import ai.achaialabs.helios.heliosApp.ui.navigation.bottomNavBar.bottomNavItem
 import ai.achaialabs.helios.heliosApp.ui.profile.ProfileScreen
 import ai.achaialabs.helios.heliosApp.ui.promptDetail.PromptDetailScreen
 import ai.achaialabs.helios.heliosApp.ui.search.SearchScreen
+import ai.achaialabs.helios.heliosApp.ui.videos.VideosScreen
+import ai.achaialabs.helios.heliosApp.ui.videos.reels.VideoReelsScreen
 import ai.achaialabs.helios.heliosApp.ui.viewall.ViewAllScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,6 +89,9 @@ fun AppNavigation(
                                     categoryId = categoryId
                                 )
                             )
+                        },
+                        onVideoClick = { promptId ->
+                            chromeState.navigateTo(VideoReels(promptId))
                         }
                     )
                 }
@@ -101,6 +106,9 @@ fun AppNavigation(
                         onPromptClick = { promptId ->
                             chromeState.navigateTo(PromptDetail(promptId,categoryId = key.categoryId))
                         },
+                        onVideoClick = { promptId ->
+                            chromeState.navigateTo(VideoReels(promptId))
+                        },
                         categoryName = key.categoryName
                     )
                 }
@@ -110,6 +118,9 @@ fun AppNavigation(
                         chromeState = chromeState,
                         onPromptClick = { promptId ->
                             chromeState.navigateTo(PromptDetail(promptId))
+                        },
+                        onVideoClick = { promptId ->
+                            chromeState.navigateTo(VideoReels(promptId))
                         },
                         onBackClick = {
                             goBack()
@@ -126,6 +137,30 @@ fun AppNavigation(
                             showPaywall = true
                         },
                         onRequestNotificationPermission = onRequestNotificationPermission,
+                        onLovedClick = {
+                            chromeState.navigateTo(Favourite)
+                        },
+                    )
+                }
+
+                Videos -> NavEntry(key) {
+                    VideosScreen(
+                        chromeState = chromeState,
+                        onVideoClick = { promptId ->
+                            chromeState.navigateTo(VideoReels(promptId))
+                        }
+                    )
+                }
+
+                is VideoReels -> NavEntry(key) {
+                    VideoReelsScreen(
+                        startPromptId = key.promptId,
+                        onBackClick = {
+                            goBack()
+                        },
+                        onSubscribeClick = {
+                            showPaywall = true
+                        }
                     )
                 }
 

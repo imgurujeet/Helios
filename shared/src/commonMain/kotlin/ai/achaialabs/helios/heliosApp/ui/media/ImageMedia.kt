@@ -11,7 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import ai.achaialabs.helios.heliosApp.ui.components.ShimmerAsyncImage
 import kotlin.math.absoluteValue
 
 @Composable
@@ -24,7 +24,7 @@ fun ImageMedia(
         ?.takeIf { it > 0f }
         ?: 1f
 
-    AsyncImage(
+    ShimmerAsyncImage(
         model = url,
         contentDescription = null,
         modifier = modifier

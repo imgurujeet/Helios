@@ -1,5 +1,15 @@
 package ai.achaialabs.helios.heliosApp.ui.promptDetail
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColorAsState
+import ai.achaialabs.helios.heliosApp.ui.media.rememberAmbientColor
 import ai.achaialabs.helios.heliosApp.ad.AdManager
 import ai.achaialabs.helios.heliosApp.ad.NativeAdCard
 import ai.achaialabs.helios.heliosApp.ad.RewardedAdState
@@ -156,12 +166,58 @@ fun PromptDetailScreen(
     if (showPreparingShare) {
         PreparingShareDialog()
     }
+
+    // --- Ambient background: tinted by the colour of the prompt on screen, cross-fading as you swipe.
+    var ambientImageUrl by remember { mutableStateOf<String?>(null) }
+    val background = MaterialTheme.colorScheme.background
+    val isDarkTheme = background.luminance() < 0.5f
+    val extracted = rememberAmbientColor(ambientImageUrl)
+    val ambient by animateColorAsState(
+        targetValue = extracted ?: CosmicAccent,
+        animationSpec = tween(durationMillis = 900),
+        label = "ambient"
+    )
+    val glowStrength by animateFloatAsState(
+        targetValue = if (extracted != null) 1f else 0.4f,
+        animationSpec = tween(900),
+        label = "ambientStrength"
+    )
+    val topTint = lerp(background, ambient, (if (isDarkTheme) 0.42f else 0.28f) * glowStrength)
+    val midTint = lerp(background, ambient, (if (isDarkTheme) 0.16f else 0.10f) * glowStrength)
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    0f to topTint,
+                    0.45f to midTint,
+                    1f to background
+                )
+            )
+            .drawBehind {
+                // Soft halo behind the hero image.
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(ambient.copy(alpha = 0.35f * glowStrength), Color.Transparent),
+                        center = Offset(size.width / 2f, size.height * 0.22f),
+                        radius = size.width * 0.9f
+                    ),
+                    radius = size.width * 0.9f,
+                    center = Offset(size.width / 2f, size.height * 0.22f)
+                )
+            }
+    ) {
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = Color.Transparent,
         topBar = {
             PromptDetailTopBar(
                 onBackClick = onBackClick,
-                scrollBehavior = scrollBehavior
+                scrollBehavior = scrollBehavior,
+                containerColor = Color.Transparent,
+                // Solid (but tinted) once content scrolls under it, so text never overlaps.
+                scrolledContainerColor = topTint
             )
         }
     ) { paddingValues ->
@@ -183,6 +239,15 @@ fun PromptDetailScreen(
                     initialPage = uiState.initialPageIndex,
                     pageCount = { uiState.prompts.size + 1 }
                 )
+                LaunchedEffect(pagerState, uiState.prompts) {
+                    snapshotFlow { pagerState.currentPage }.collect { page ->
+                        ambientImageUrl = when (val media = uiState.prompts.getOrNull(page)?.media) {
+                            is FeedMedia.Image -> media.imageUrl
+                            is FeedMedia.Video -> media.thumbnailUrl
+                            else -> null
+                        } ?: ambientImageUrl
+                    }
+                }
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier.fillMaxSize(),
@@ -418,6 +483,7 @@ fun PromptDetailScreen(
 
 
     }
+    } // ambient background Box
 }
 
 

@@ -20,6 +20,21 @@ interface PromptRepository {
     suspend fun syncHomePrompts(page: Int, pageSize: Int,feedType: HomeFeedType): Result<Boolean>
     suspend fun refreshHomeData(feedType: HomeFeedType): Result<Unit>
 
+    /**
+     * Replaces the cached first page of a feed (no hero banners).
+     * With [force] = false it does nothing while the cache is younger than
+     * CachePolicy.FEED_REFRESH_INTERVAL, so the screen opens instantly from Room.
+     * Returns true when the network was called.
+     */
+    suspend fun refreshFeed(feedType: HomeFeedType, force: Boolean): Result<Boolean>
+
+    /**
+     * Keeps the cached Videos feed in sync with the backend while collected:
+     * new or edited video prompts refetch the first page, deleted ones are removed locally.
+     * Suspends until cancelled.
+     */
+    suspend fun syncVideoFeedRealtime()
+
     fun observePromptById(
         promptId: String
     ): Flow<Prompt?>

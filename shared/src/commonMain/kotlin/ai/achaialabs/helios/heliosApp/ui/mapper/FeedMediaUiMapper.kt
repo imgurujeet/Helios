@@ -20,9 +20,17 @@ fun FeedMedia.toUi(): FeedMediaUi {
             FeedMediaUi.Video(
                 videoUrl = videoUrl,
                 thumbnailUrl = thumbnailUrl,
-                durationText = durationMs?.toString(),
+                durationText = durationMs?.let(::formatDuration),
                 aspectRatio = aspectRatio
             )
         }
     }
+}
+
+/** 15000 -> "0:15", 754000 -> "12:34". */
+internal fun formatDuration(durationMs: Long): String {
+    val totalSeconds = (durationMs / 1000).coerceAtLeast(0)
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return "$minutes:${seconds.toString().padStart(2, '0')}"
 }

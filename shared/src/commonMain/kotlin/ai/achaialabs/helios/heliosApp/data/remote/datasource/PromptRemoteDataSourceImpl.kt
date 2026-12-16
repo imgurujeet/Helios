@@ -13,6 +13,16 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Columns
 import io.github.jan.supabase.postgrest.query.Order // Added import for ordering
 import io.github.jan.supabase.postgrest.rpc
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
+import io.github.jan.supabase.realtime.realtime
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 class PromptRemoteDataSourceImpl(
     private val supabaseClient: SupabaseClient
@@ -33,6 +43,10 @@ class PromptRemoteDataSourceImpl(
                 """.trimIndent()
                 )
             ) {
+                if (feedType == HomeFeedType.VIDEO) {
+                    // Videos tab: only prompts whose media is a video.
+                    filter { eq("media_type", "video") }
+                }
                 range(fromIndex, toIndex)
                 when (feedType) {
                     HomeFeedType.POPULAR -> {
@@ -41,7 +55,8 @@ class PromptRemoteDataSourceImpl(
                         order("id", Order.DESCENDING)
                     }
 
-                    HomeFeedType.LATEST -> {
+                    HomeFeedType.LATEST,
+                    HomeFeedType.VIDEO -> {
                         order("created_at", Order.DESCENDING)
                         order("id", Order.DESCENDING)
                     }
@@ -117,6 +132,26 @@ class PromptRemoteDataSourceImpl(
         } catch (e: Exception) {
             e.printStackTrace()
             false
+        }
+    }
+
+    /**
+     * A new channel per collection, removed when the collector stops, so leaving and
+     * re-opening a screen never reuses a closed channel.
+     */
+    override fun observePromptTableChanges(): Flow<PostgresAction> = flow {
+        val channel = supabaseClient.channel("prompts-realtime-${Random.nextInt(1_000_000)}")
+        // The binding must be registered before subscribe().
+        val changes = channel.postgresChangeFlow<PostgresAction>(schema = "public") {
+            table = "prompts"
+        }
+        try {
+            channel.subscribe()
+            emitAll(changes)
+        } finally {
+            withContext(NonCancellable) {
+                runCatching { supabaseClient.realtime.removeChannel(channel) }
+            }
         }
     }
 }

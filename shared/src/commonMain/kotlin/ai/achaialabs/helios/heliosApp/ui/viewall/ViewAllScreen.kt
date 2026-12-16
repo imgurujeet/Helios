@@ -2,6 +2,7 @@
 
 package ai.achaialabs.helios.heliosApp.ui.viewall
 
+import ai.achaialabs.helios.heliosApp.ui.model.FeedMediaUi
 import ai.achaialabs.helios.heliosApp.ad.NativeAdCard
 import ai.achaialabs.helios.heliosApp.ad.NativeAdState
 import ai.achaialabs.helios.heliosApp.ui.home.components.PromptCard
@@ -64,7 +65,8 @@ fun ViewAllScreen(
         parameters = { parametersOf(categoryId, categoryName) }
     ),
     onBackClick: () -> Unit,
-    onPromptClick: (String) -> Unit
+    onPromptClick: (String) -> Unit,
+    onVideoClick: (String) -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -174,7 +176,8 @@ fun ViewAllScreen(
                                 viewModel.onPlayClick(prompt.id)
                             },
                             onCardClick = {
-                                onPromptClick(prompt.id)
+                                if (prompt.media is FeedMediaUi.Video) onVideoClick(prompt.id)
+                                else onPromptClick(prompt.id)
                             }
                         )
                     }

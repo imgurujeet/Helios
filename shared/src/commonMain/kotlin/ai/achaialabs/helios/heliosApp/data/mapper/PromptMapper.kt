@@ -1,6 +1,7 @@
 package ai.achaialabs.helios.heliosApp.data.mapper
 
 import ai.achaialabs.helios.heliosApp.data.local.entity.PromptEntity
+import ai.achaialabs.helios.heliosApp.data.remote.response.parseVideoGuide
 import ai.achaialabs.helios.heliosApp.domain.filter.PromptFilter
 import ai.achaialabs.helios.heliosApp.domain.model.*
 
@@ -9,8 +10,9 @@ fun PromptEntity.toDomain(): Prompt {
         FeedMedia.Video(
             id = id,
             videoUrl = mediaUrl,
-            thumbnailUrl = mediaThumbnailUrl ?: "",
-            durationMs = mediaDurationMs ?: 0L,
+            // Blank thumbnails must stay null so the UI falls back to grabbing a video frame.
+            thumbnailUrl = mediaThumbnailUrl?.takeIf { it.isNotBlank() },
+            durationMs = mediaDurationMs?.takeIf { it > 0 },
             aspectRatio = mediaAspectRatio
         )
     } else {
@@ -59,7 +61,8 @@ fun PromptEntity.toDomain(): Prompt {
             id = tooId,
             name = tooName,
             iconUrl = tooIconUrl ?: ""
-        )
+        ),
+        videoGuide = parseVideoGuide(videoGuide)
     )
 }
 

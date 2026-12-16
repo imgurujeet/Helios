@@ -19,8 +19,9 @@ data class PromptDto(
     val createdAt: Long,
     @SerialName("is_premium")
     val isPremium: Boolean = false,
-    val tool: ToolDto?
-
+    val tool: ToolDto?,
+    /** Raw `video_guide` JSON, parsed in the data mappers. */
+    val videoGuide: String? = null
 )
 
 @Serializable

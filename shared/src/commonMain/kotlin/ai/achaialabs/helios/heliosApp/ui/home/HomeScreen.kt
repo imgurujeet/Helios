@@ -1,5 +1,7 @@
 package ai.achaialabs.helios.heliosApp.ui.home
 
+import ai.achaialabs.helios.heliosApp.ui.navigation.VideoReels
+import ai.achaialabs.helios.heliosApp.ui.share.components.PreparingShareDialog
 import ai.achaialabs.helios.heliosApp.domain.model.FeedMedia
 import ai.achaialabs.helios.heliosApp.domain.model.HeroAction
 import ai.achaialabs.helios.heliosApp.domain.model.Prompt
@@ -231,11 +233,14 @@ fun HomeScreen(
                     onLikeClick = viewModel::onLikeClick,
                     onShareClick = { prompt ->
                         viewModel.onSharePrompt(prompt)
+                        showPreparingShare = true
                         sharePrompt = prompt
                     },
                     onPromptClick = { promptId ->
                         viewModel.onPromptOpened(promptId)
-                        chromeState.navigateTo(PromptDetail(promptId))
+                        val isVideo = uiState.prompts.firstOrNull { it.id == promptId }?.media is FeedMediaUi.Video
+                        // Videos open the full-screen reels player; images keep the detail screen.
+                        chromeState.navigateTo(if (isVideo) VideoReels(promptId) else PromptDetail(promptId))
                     },
                     onHeroClick = { action ->
 
@@ -286,30 +291,7 @@ fun HomeScreen(
 
 
             if (showPreparingShare) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.35f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            LoadingIndicator(
-                                modifier = Modifier.size(56.dp),
-                                color = Color(0xF0D55900),
-                            )
-
-                            Spacer(Modifier.height(16.dp))
-
-                            Text("Preparing image...")
-                        }
-                    }
-                }
+                PreparingShareDialog()
             }
         }
 

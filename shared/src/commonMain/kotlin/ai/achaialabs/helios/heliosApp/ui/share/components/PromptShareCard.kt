@@ -2,6 +2,10 @@
 
 package ai.achaialabs.helios.heliosApp.ui.share.components
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.animateFloat
 import ai.achaialabs.helios.heliosApp.ui.share.model.SharePromptUi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -155,26 +159,102 @@ fun PreparingShareDialog() {
     Dialog(
         onDismissRequest = { /* Prevent dismiss while preparing */ }
     ) {
+        val appear = remember { androidx.compose.animation.core.Animatable(0f) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            appear.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = 0.6f, stiffness = 400f))
+        }
+        val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "share")
+        val orbit by transition.animateFloat(
+            initialValue = 0f, targetValue = 360f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(1600, easing = androidx.compose.animation.core.LinearEasing)
+            ),
+            label = "orbit"
+        )
+        val pulse by transition.animateFloat(
+            initialValue = 0f, targetValue = 1f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+            ),
+            label = "pulse"
+        )
+        val dots by transition.animateFloat(
+            initialValue = 0f, targetValue = 4f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(1200, easing = androidx.compose.animation.core.LinearEasing)
+            ),
+            label = "dots"
+        )
+        val accent = Color(0xFFF59E0B)
+
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.graphicsLayer {
+                scaleX = 0.8f + 0.2f * appear.value
+                scaleY = 0.8f + 0.2f * appear.value
+                alpha = appear.value.coerceIn(0f, 1f)
+            },
+            shape = RoundedCornerShape(28.dp),
             tonalElevation = 6.dp,
-            shadowElevation = 8.dp
+            shadowElevation = 12.dp
         ) {
             Column(
-                modifier = Modifier
-                    .padding(horizontal = 28.dp, vertical = 24.dp),
+                modifier = Modifier.padding(horizontal = 32.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                Box(modifier = Modifier.size(96.dp), contentAlignment = Alignment.Center) {
+                    androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                        val c = androidx.compose.ui.geometry.Offset(size.width / 2, size.height / 2)
+                        val r = size.minDimension / 2
+                        // Expanding pulse ring.
+                        drawCircle(
+                            color = accent.copy(alpha = (1f - pulse) * 0.35f),
+                            radius = r * (0.5f + 0.5f * pulse),
+                            center = c
+                        )
+                        // Rotating arc + orbiting spark.
+                        drawArc(
+                            brush = androidx.compose.ui.graphics.Brush.sweepGradient(
+                                listOf(Color.Transparent, accent, Color.Transparent), center = c
+                            ),
+                            startAngle = orbit, sweepAngle = 220f, useCenter = false,
+                            topLeft = androidx.compose.ui.geometry.Offset(c.x - r * 0.78f, c.y - r * 0.78f),
+                            size = androidx.compose.ui.geometry.Size(r * 1.56f, r * 1.56f),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                        )
+                        val a = (orbit + 220f) * kotlin.math.PI.toFloat() / 180f
+                        drawCircle(
+                            color = accent,
+                            radius = 5f,
+                            center = androidx.compose.ui.geometry.Offset(
+                                c.x + kotlin.math.cos(a) * r * 0.78f,
+                                c.y + kotlin.math.sin(a) * r * 0.78f
+                            )
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(52.dp)
+                            .graphicsLayer {
+                                val s = 1f + 0.06f * kotlin.math.sin(pulse * kotlin.math.PI.toFloat())
+                                scaleX = s; scaleY = s
+                            }
+                            .clip(CircleShape)
+                            .background(accent),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Rounded.Share,
+                            contentDescription = null,
+                            tint = Color.Black,
+                            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = -12f + 24f * pulse }
+                        )
+                    }
+                }
 
-                LoadingIndicator(
-                    modifier = Modifier.size(56.dp),
-                    color = Color(0xF0D55900),
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(modifier = Modifier.height(18.dp))
 
                 Text(
-                    text = "Preparing image",
+                    text = "Creating your share card" + ".".repeat(dots.toInt().coerceIn(0, 3)),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -182,7 +262,7 @@ fun PreparingShareDialog() {
                 Spacer(modifier = Modifier.height(6.dp))
 
                 Text(
-                    text = "Getting your prompt ready to share...",
+                    text = "Packing the image and prompt for you",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

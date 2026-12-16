@@ -19,6 +19,8 @@ data class Prompt(
     val metadata: PromptMetadata,
     val isPremium: Boolean,
     val recommendedTools: Tool ?= null,
+    /** Only filled for video prompts that have a guide on the backend. */
+    val videoGuide: VideoGuide? = null,
 )
 
 data class Tool(

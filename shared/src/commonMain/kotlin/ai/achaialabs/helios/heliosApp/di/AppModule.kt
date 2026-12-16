@@ -1,5 +1,12 @@
 package ai.achaialabs.helios.heliosApp.di
 
+import ai.achaialabs.helios.heliosApp.data.cache.CacheMaintenance
+import ai.achaialabs.helios.heliosApp.domain.usecase.video.LoadMoreVideoPromptsUseCase
+import ai.achaialabs.helios.heliosApp.domain.usecase.video.ObserveVideoPromptsUseCase
+import ai.achaialabs.helios.heliosApp.domain.usecase.video.RefreshVideoPromptsUseCase
+import ai.achaialabs.helios.heliosApp.domain.usecase.video.SyncVideoRealtimeUseCase
+import ai.achaialabs.helios.heliosApp.ui.videos.VideosViewModel
+import ai.achaialabs.helios.heliosApp.ui.videos.reels.VideoReelsViewModel
 import ai.achaialabs.helios.BuildKonfig
 import ai.achaialabs.helios.heliosApp.core.network.createSupabaseClient
 import ai.achaialabs.helios.heliosApp.data.local.database.PromptDatabase
@@ -66,6 +73,8 @@ val appModule = module {
     single { get<PromptDatabase>().userDao() }
     single { get<PromptDatabase>().exploreDao() }
     single { get<PromptDatabase>().toolDao() }
+    single { get<PromptDatabase>().cacheDao() }
+    single { CacheMaintenance(cacheDao = get(), crashlytics = get()) }
     single<HomeFeedDao> {
         get<PromptDatabase>().homeFeedDao()
     }
@@ -240,8 +249,41 @@ val appModule = module {
         ProfileViewModel(get(), get(), get(), get(),get(),get())
     }
 
+    // Videos tab + reels
+    factory { ObserveVideoPromptsUseCase(get()) }
+    factory { RefreshVideoPromptsUseCase(get()) }
+    factory { LoadMoreVideoPromptsUseCase(get()) }
+    factory { SyncVideoRealtimeUseCase(get()) }
     viewModel {
-        MainViewModel(get(),get(),get(), get(), get(), get(),get(),get(),get(),get(),get(),get(),get())
+        VideosViewModel(
+            observeVideoPrompts = get(),
+            refreshVideoPrompts = get(),
+            loadMoreVideoPrompts = get(),
+            syncVideoRealtime = get(),
+            getPremiumStatus = get(),
+            adManager = get(),
+            analytics = get()
+        )
+    }
+    viewModel {
+        VideoReelsViewModel(
+            observeVideoPrompts = get(),
+            refreshVideoPrompts = get(),
+            observePromptById = get(),
+            loadMoreVideoPrompts = get(),
+            toggleLikeUseCase = get(),
+            observeToolsUseCase = get(),
+            syncToolsUseCase = get(),
+            getPremiumStatus = get(),
+            adManager = get(),
+            adFreeAccessManager = get(),
+            remoteConfigService = get(),
+            analytics = get()
+        )
+    }
+
+    viewModel {
+        MainViewModel(get(),get(),get(), get(), get(), get(),get(),get(),get(),get(),get(),get(),get(),get())
     }
 
 

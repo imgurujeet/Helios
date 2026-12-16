@@ -78,6 +78,12 @@ fun FavouriteScreen(
         topBar = {
             TopAppBar(
                 title = { Text(uiState.title, fontWeight = FontWeight.Bold) },
+                // Opened from Profile now (no longer a bottom tab), so it needs a way back.
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
                 scrollBehavior = scrollBehavior
             )
         }

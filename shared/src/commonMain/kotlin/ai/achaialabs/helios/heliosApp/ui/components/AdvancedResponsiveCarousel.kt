@@ -1,5 +1,8 @@
 package ai.achaialabs.helios.heliosApp.ui.components
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.layout
+import androidx.compose.runtime.derivedStateOf
 import ai.achaialabs.helios.heliosApp.utils.Haptics
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -11,7 +14,6 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -117,116 +119,61 @@ fun <T> AdvancedResponsiveCarousel(
                     .fillMaxWidth()
                     .height(config.height)
             ) { page ->
-                val p = pagerState.currentPage.toFloat() + pagerState.currentPageOffsetFraction
-                val pageOffset = p - page.toFloat()
-                val absoluteOffset = pageOffset.absoluteValue
-
-                val cardWidthPx: Float
-                val finalTranslationX: Float
-                val isFocused: Boolean
-
-                // ==========================================
-                // ENGINE 1: CENTER FOCUSED (Home)
-                // ==========================================
-                if (config.layoutMode == CarouselLayoutMode.CENTER_FOCUSED) {
-                    isFocused = (page == pagerState.currentPage)
-
-                    cardWidthPx = lerp(
-                        start = minorWidthPx, stop = mainWidthPx, fraction = 1f - absoluteOffset.coerceIn(0f, 1f)
+                // Geometry is a pure function of the scroll position. It is read only inside
+                // layout / graphicsLayer blocks below, so scrolling re-lays out and redraws the
+                // cards without recomposing them (the old version recomposed every frame).
+                val geometry = { p: Float ->
+                    cardGeometry(
+                        mode = config.layoutMode,
+                        page = page,
+                        p = p,
+                        itemCount = items.size,
+                        maxPx = maxPx,
+                        outerPaddingPx = outerPaddingPx,
+                        pageSpacingPx = pageSpacingPx,
+                        mainWidthPx = mainWidthPx,
+                        minorWidthPx = minorWidthPx
                     )
-
-                    val nativeSlotWidthPx = maxPx - (2 * outerPaddingPx) + pageSpacingPx
-                    val nativeX = absoluteOffset * nativeSlotWidthPx
-
-                    val targetX = if (absoluteOffset == 0f) 0f
-                    else if (absoluteOffset <= 1f) absoluteOffset * ((mainWidthPx / 2f) + pageSpacingPx + (minorWidthPx / 2f))
-                    else {
-                        val posAtOne = (mainWidthPx / 2f) + pageSpacingPx + (minorWidthPx / 2f)
-                        posAtOne + (absoluteOffset - 1f) * (minorWidthPx + pageSpacingPx)
-                    }
-
-                    val direction = sign(pageOffset)
-                    val baseTranslation = direction * (nativeX - targetX)
-
-                    val lastIndex = items.lastIndex.toFloat()
-                    val leftAnchorShift = if (p < 1f) (p - 1f) * minorWidthPx else 0f
-                    val rightAnchorShift = if (p > lastIndex - 1f) (p - (lastIndex - 1f)) * minorWidthPx else 0f
-
-                    finalTranslationX = baseTranslation + leftAnchorShift + rightAnchorShift
                 }
+                val scrollPosition = { pagerState.currentPage + pagerState.currentPageOffsetFraction }
+                // Only flips when a card crosses the focus threshold -> rare recomposition.
+                val isFocused by remember(page, items.size, maxPx) {
+                    derivedStateOf { geometry(scrollPosition()).isFocused }
+                }
+                val mainWidthDp = with(density) { mainWidthPx.toDp() }
 
-                // ==========================================
-                // ENGINE 2: ASYMMETRIC START (Explore)
-                // ==========================================
-                else {
-                    val lastIndex = items.lastIndex.toFloat()
-                    val safeLastIndex = (lastIndex - 1f).coerceAtLeast(0f)
-
-                    val overscroll = (p - safeLastIndex).coerceAtLeast(0f)
-                    val rubberBand = if (overscroll > 0f) {
-                        val friction = 0.5f
-                        (overscroll * friction) / (overscroll * friction + 1f)
-                    } else 0f
-
-                    val mathP = if (p <= safeLastIndex) p else safeLastIndex + rubberBand
-
-                    val currentMathPage = mathP.roundToInt()
-                    isFocused = (page == currentMathPage || page == currentMathPage + 1)
-
-                    val s = page.toFloat() - mathP + 1f
-
-                    cardWidthPx = when {
-                        s <= 0f -> minorWidthPx
-                        s <= 1f -> lerp(minorWidthPx, mainWidthPx, s)
-                        s <= 2f -> mainWidthPx
-                        s <= 3f -> lerp(mainWidthPx, minorWidthPx, s - 2f)
-                        else -> minorWidthPx
-                    }
-
-                    val pos0 = -minorWidthPx / 2f - pageSpacingPx
-                    val pos1 = mainWidthPx / 2f
-                    val pos2 = mainWidthPx + pageSpacingPx + mainWidthPx / 2f
-                    val pos3 = mainWidthPx * 2f + pageSpacingPx * 2f + minorWidthPx / 2f
-                    val pos4 = pos3 + minorWidthPx + pageSpacingPx
-
-                    val basePos = when {
-                        s <= 0f -> pos0 - (0f - s) * (minorWidthPx + pageSpacingPx)
-                        s <= 1f -> lerp(pos0, pos1, s)
-                        s <= 2f -> lerp(pos1, pos2, s - 1f)
-                        s <= 3f -> lerp(pos2, pos3, s - 2f)
-                        else -> pos4 + (s - 4f) * (minorWidthPx + pageSpacingPx)
-                    }
-
-                    val endPhase = (mathP - (safeLastIndex - 1f)).coerceIn(0f, 1f)
-                    val globalShift = endPhase * (minorWidthPx + pageSpacingPx)
-
-                    val targetX = basePos + globalShift
-
-                    val availableW = maxPx - (2 * outerPaddingPx)
-                    val nativeSlotWidthPx = availableW + pageSpacingPx
-                    val nativeX = (availableW / 2f) - pageOffset * nativeSlotWidthPx
-
-                    finalTranslationX =
-                        if (items.size == 1) {
-                            -(availableW - mainWidthPx) / 2f
-                        } else {
-                            targetX - nativeX
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .layout { measurable, constraints ->
+                            val g = geometry(scrollPosition())
+                            val w = g.widthPx.roundToInt().coerceAtLeast(1)
+                            val h = constraints.maxHeight
+                            val placeable = measurable.measure(Constraints.fixed(w, h))
+                            layout(constraints.maxWidth, h) {
+                                placeable.place(((constraints.maxWidth - w) / 2f + g.translationX).roundToInt(), 0)
+                            }
                         }
-                }
-
-                val sizeFraction = ((cardWidthPx - minorWidthPx) / (mainWidthPx - minorWidthPx)).coerceIn(0f, 1f)
-                val currentShape = config.shapeProvider(isFocused, sizeFraction)
-
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Card(
-                        shape = currentShape,
+                ) {
+                    Box(
                         modifier = Modifier
-                            .width(with(density) { cardWidthPx.toDp() })
-                            .height(config.height)
-                            .graphicsLayer { translationX = finalTranslationX }
-                            .then(if (onItemClick != null) Modifier.clickable { onItemClick(items[page]) } else Modifier)
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val g = geometry(scrollPosition())
+                                shape = config.shapeProvider(g.isFocused, g.sizeFraction)
+                                clip = true
+                            }
+                            .background(MaterialTheme.colorScheme.surfaceVariant)
+                            .then(if (onItemClick != null) Modifier.clickable { onItemClick(items[page]) } else Modifier),
+                        contentAlignment = Alignment.Center
                     ) {
-                        Box(modifier = Modifier.fillMaxSize()) {
+                        // Content keeps the full card width; the card acts as a window over it.
+                        // Images decode once at full size and never squash while the card resizes.
+                        Box(
+                            modifier = Modifier
+                                .requiredWidth(mainWidthDp)
+                                .fillMaxHeight()
+                        ) {
                             content(items[page], isFocused)
                         }
                     }
@@ -272,4 +219,93 @@ fun <T> AdvancedResponsiveCarousel(
             }
         }
     }
+}
+
+private class CardGeometry(
+    val widthPx: Float,
+    val translationX: Float,
+    val isFocused: Boolean,
+    val sizeFraction: Float,
+)
+
+private fun cardGeometry(
+    mode: CarouselLayoutMode,
+    page: Int,
+    p: Float,
+    itemCount: Int,
+    maxPx: Float,
+    outerPaddingPx: Float,
+    pageSpacingPx: Float,
+    mainWidthPx: Float,
+    minorWidthPx: Float,
+): CardGeometry {
+    val pageOffset = p - page.toFloat()
+    val absoluteOffset = pageOffset.absoluteValue
+    val lastIndex = (itemCount - 1).toFloat()
+
+    val cardWidthPx: Float
+    val finalTranslationX: Float
+    val isFocused: Boolean
+
+    if (mode == CarouselLayoutMode.CENTER_FOCUSED) {
+        // ENGINE 1: CENTER FOCUSED (Home)
+        isFocused = page == p.roundToInt()
+        cardWidthPx = lerp(minorWidthPx, mainWidthPx, 1f - absoluteOffset.coerceIn(0f, 1f))
+
+        val nativeSlotWidthPx = maxPx - (2 * outerPaddingPx) + pageSpacingPx
+        val nativeX = absoluteOffset * nativeSlotWidthPx
+        val posAtOne = (mainWidthPx / 2f) + pageSpacingPx + (minorWidthPx / 2f)
+        val targetX = when {
+            absoluteOffset == 0f -> 0f
+            absoluteOffset <= 1f -> absoluteOffset * posAtOne
+            else -> posAtOne + (absoluteOffset - 1f) * (minorWidthPx + pageSpacingPx)
+        }
+        val baseTranslation = sign(pageOffset) * (nativeX - targetX)
+        val leftAnchorShift = if (p < 1f) (p - 1f) * minorWidthPx else 0f
+        val rightAnchorShift = if (p > lastIndex - 1f) (p - (lastIndex - 1f)) * minorWidthPx else 0f
+        finalTranslationX = baseTranslation + leftAnchorShift + rightAnchorShift
+    } else {
+        // ENGINE 2: ASYMMETRIC START (Explore)
+        val safeLastIndex = (lastIndex - 1f).coerceAtLeast(0f)
+        val overscroll = (p - safeLastIndex).coerceAtLeast(0f)
+        val rubberBand = if (overscroll > 0f) {
+            val friction = 0.5f
+            (overscroll * friction) / (overscroll * friction + 1f)
+        } else 0f
+        val mathP = if (p <= safeLastIndex) p else safeLastIndex + rubberBand
+        val currentMathPage = mathP.roundToInt()
+        isFocused = page == currentMathPage || page == currentMathPage + 1
+
+        val s = page.toFloat() - mathP + 1f
+        cardWidthPx = when {
+            s <= 0f -> minorWidthPx
+            s <= 1f -> lerp(minorWidthPx, mainWidthPx, s)
+            s <= 2f -> mainWidthPx
+            s <= 3f -> lerp(mainWidthPx, minorWidthPx, s - 2f)
+            else -> minorWidthPx
+        }
+
+        val pos0 = -minorWidthPx / 2f - pageSpacingPx
+        val pos1 = mainWidthPx / 2f
+        val pos2 = mainWidthPx + pageSpacingPx + mainWidthPx / 2f
+        val pos3 = mainWidthPx * 2f + pageSpacingPx * 2f + minorWidthPx / 2f
+        val pos4 = pos3 + minorWidthPx + pageSpacingPx
+        val basePos = when {
+            s <= 0f -> pos0 - (0f - s) * (minorWidthPx + pageSpacingPx)
+            s <= 1f -> lerp(pos0, pos1, s)
+            s <= 2f -> lerp(pos1, pos2, s - 1f)
+            s <= 3f -> lerp(pos2, pos3, s - 2f)
+            else -> pos4 + (s - 4f) * (minorWidthPx + pageSpacingPx)
+        }
+        val endPhase = (mathP - (safeLastIndex - 1f)).coerceIn(0f, 1f)
+        val targetX = basePos + endPhase * (minorWidthPx + pageSpacingPx)
+
+        val availableW = maxPx - (2 * outerPaddingPx)
+        val nativeX = (availableW / 2f) - pageOffset * (availableW + pageSpacingPx)
+        finalTranslationX = if (itemCount == 1) -(availableW - mainWidthPx) / 2f else targetX - nativeX
+    }
+
+    val sizeFraction = if (mainWidthPx == minorWidthPx) 1f
+    else ((cardWidthPx - minorWidthPx) / (mainWidthPx - minorWidthPx)).coerceIn(0f, 1f)
+    return CardGeometry(cardWidthPx, finalTranslationX, isFocused, sizeFraction)
 }

@@ -3,6 +3,7 @@ package ai.achaialabs.helios.heliosApp.app
 import ai.achaialabs.helios.heliosApp.ad.AdManager
 import ai.achaialabs.helios.heliosApp.app.review.ReviewResult
 import ai.achaialabs.helios.heliosApp.app.update.UpdateResult
+import ai.achaialabs.helios.heliosApp.data.cache.CacheMaintenance
 import ai.achaialabs.helios.heliosApp.data.local.AppPreference
 import ai.achaialabs.helios.heliosApp.data.local.NavigationStyle
 import ai.achaialabs.helios.heliosApp.data.remote.service.SubscriptionManager
@@ -43,6 +44,7 @@ class MainViewModel(
     private val adFreeAccessManager: AdFreeAccessManager,
     private val pushNotificationService: PushNotificationService,
     private val updateFcmTokenUseCase: UpdateFcmTokenUseCase,
+    private val cacheMaintenance: CacheMaintenance,
 ) : ViewModel() {
 
     private val _appState = MutableStateFlow<AppState>(AppState.Loading)
@@ -74,6 +76,8 @@ class MainViewModel(
 
 
     init {
+        // Trim the offline cache once per app start, off the main thread (see CachePolicy).
+        viewModelScope.launch { cacheMaintenance.run() }
         preloadAds()
         fetchRemoteConfig()
         checkSession()

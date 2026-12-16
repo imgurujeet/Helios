@@ -1,6 +1,7 @@
 package ai.achaialabs.helios.heliosApp.ui.explore
 
 
+import kotlinx.coroutines.Dispatchers
 import ai.achaialabs.helios.heliosApp.domain.usecase.GetPremiumStatusUseCase
 import ai.achaialabs.helios.heliosApp.domain.usecase.ObserveRealtimeChangesUseCase
 import ai.achaialabs.helios.heliosApp.domain.usecase.explore.ObserveExploreFeedUseCase
@@ -116,6 +117,8 @@ class ExploreViewModel(
                     )
                 }
             }
+            // Mapping every category/prompt to UI models is real work: keep it off the main thread.
+            .flowOn(Dispatchers.Default)
             .onEach { categories ->
 
                 _uiState.update {

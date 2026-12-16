@@ -12,5 +12,5 @@ actual fun getDatabaseBuilder(): RoomDatabase.Builder<PromptDatabase> {
         context = context,
         name = dbFile.absolutePath
     )
-        .fallbackToDestructiveMigration()
+        .fallbackToDestructiveMigration(dropAllTables = true)
 }

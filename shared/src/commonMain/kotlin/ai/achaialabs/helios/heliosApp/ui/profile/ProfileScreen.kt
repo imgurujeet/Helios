@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Logout
@@ -104,7 +105,8 @@ fun ProfileScreen(
     mainViewModel: MainViewModel = koinInject(),
     onUpgradeClick: () -> Unit,
     onLogout: () -> Unit,
-    onRequestNotificationPermission: (() -> Unit)? = null
+    onRequestNotificationPermission: (() -> Unit)? = null,
+    onLovedClick: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var activeDialog by remember { mutableStateOf(ProfileDialogType.NONE) }
@@ -250,6 +252,7 @@ fun ProfileScreen(
             onVideoGalaxyClick = {
 
             },
+            onLovedClick = onLovedClick,
             onRateClick = {
                 //mainViewModel.launchReview()
                 uriHandler.openUri("https://play.google.com/store/apps/details?id=ai.achaialabs.helios")
@@ -295,6 +298,7 @@ fun ProfileScreenContent(
     onNotificationClick: () -> Unit,
     onRequestPromptClick: () -> Unit,
     onVideoGalaxyClick: () -> Unit,
+    onLovedClick: () -> Unit,
     onRateClick: () -> Unit,
     onHelpClick: () -> Unit,
     onTermsClick: () -> Unit,
@@ -332,6 +336,22 @@ fun ProfileScreenContent(
                 onUpgradeClick = onUpgradeClick
             )
         }
+
+        Spacer(modifier = Modifier.height(22.dp))
+
+        // Library (Loved moved here from the bottom bar, which now has Videos)
+        ProfileSectionTitle("Your Library")
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        SettingsItem(
+            icon = Icons.Rounded.Favorite,
+            title = "Loved prompts",
+            subtitle = "Everything you've liked, saved offline",
+            onClick = {
+                onLovedClick()
+            }
+        )
 
         Spacer(modifier = Modifier.height(22.dp))
 

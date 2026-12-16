@@ -26,6 +26,9 @@ interface HomeFeedLocalDataSource {
     suspend fun clearFeed(
         feedType: HomeFeedType
     )
+
+    /** Removes a prompt from every cached feed. */
+    suspend fun removePrompt(promptId: String)
 }
 
 class HomeFeedLocalDataSourceImpl(
@@ -75,5 +78,9 @@ class HomeFeedLocalDataSourceImpl(
         feedType: HomeFeedType
     ) {
         homeFeedDao.clearFeed(feedType)
+    }
+
+    override suspend fun removePrompt(promptId: String) {
+        homeFeedDao.deletePromptFromHomeFeed(promptId)
     }
 }

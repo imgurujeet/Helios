@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
+import ai.achaialabs.helios.heliosApp.ui.media.buildAppImageLoader
 import coil3.network.ktor3.KtorNetworkFetcherFactory
 import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesConfiguration
@@ -98,10 +99,9 @@ fun App(
             SystemUiController.setDarkIcons(!darkTheme)
         }
         // 1. Initialize SDKs once
+        // Bounded memory + disk caches; see CachePolicy.
         setSingletonImageLoaderFactory { context ->
-            ImageLoader.Builder(context)
-                .components { add(KtorNetworkFetcherFactory()) }
-                .build()
+            buildAppImageLoader(context)
         }
 
         LaunchedEffect(Unit) {

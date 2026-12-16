@@ -28,7 +28,9 @@ fun PromptDetailTopBar(
     scrollBehavior: TopAppBarScrollBehavior,
     onBackClick: () -> Unit,
     onMoreClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.background,
+    scrolledContainerColor: androidx.compose.ui.graphics.Color = containerColor,
 ) {
     CenterAlignedTopAppBar(
         modifier = modifier,
@@ -65,7 +67,8 @@ fun PromptDetailTopBar(
 //            }
 //        },
         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-            containerColor = MaterialTheme.colorScheme.background
+            containerColor = containerColor,
+            scrolledContainerColor = scrolledContainerColor
         ),
         scrollBehavior = scrollBehavior
 

@@ -1,167 +1,138 @@
 package ai.achaialabs.helios.heliosApp.ui.home.components
 
 import ai.achaialabs.helios.heliosApp.ui.media.MediaRenderer
+import ai.achaialabs.helios.heliosApp.ui.model.FeedMediaUi
 import ai.achaialabs.helios.heliosApp.ui.model.PromptUi
+import ai.achaialabs.helios.heliosApp.utils.Haptics
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import org.jetbrains.compose.resources.painterResource
-import helios.shared.generated.resources.Res
-import helios.shared.generated.resources.ic_share
-import helios.shared.generated.resources.ic_star
-import helios.shared.generated.resources.ic_star_filled
-import kotlin.math.absoluteValue
 
+/**
+ * Feed card.
+ * - Tap opens, double-tap likes (big heart pop), press shrinks the card slightly.
+ * - [animateEntrance] slides + fades the card in the first time it appears.
+ */
 @Composable
 fun PromptCard(
     prompt: PromptUi,
     modifier: Modifier = Modifier,
     isPlaying: Boolean = false,
+    animateEntrance: Boolean = false,
     onCardClick: () -> Unit = {},
     onPlayClick: () -> Unit = {},
     onLikeClick: () -> Unit = {},
     onShareClick: () -> Unit = {}
 ) {
+    val entrance = remember { Animatable(if (animateEntrance) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (entrance.value < 1f) entrance.animateTo(1f, tween(420, easing = FastOutSlowInEasing))
+    }
+
+    var pressed by remember { mutableStateOf(false) }
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.96f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f),
+        label = "pressScale"
+    )
+    var heartTrigger by remember { mutableIntStateOf(0) }
+
+    val currentPrompt by rememberUpdatedState(prompt)
+    val currentOnClick by rememberUpdatedState(onCardClick)
+    val currentOnLike by rememberUpdatedState(onLikeClick)
+
     Card(
         modifier = modifier
-            .clickable(
-                indication = null,
-                interactionSource = remember {
-                    MutableInteractionSource()
-                }
-            ) {
-                onCardClick()
+            .graphicsLayer {
+                val e = entrance.value
+                alpha = e
+                translationY = (1f - e) * 48.dp.toPx()
+                scaleX = (0.94f + 0.06f * e) * pressScale
+                scaleY = (0.94f + 0.06f * e) * pressScale
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = { currentOnClick() },
+                    onDoubleTap = {
+                        Haptics.vibrateClick()
+                        heartTrigger++
+                        if (!currentPrompt.isLiked) currentOnLike()
+                    }
+                )
             },
         shape = RoundedCornerShape(18.dp)
     ) {
-
         Box {
-
             MediaRenderer(
                 media = prompt.media,
-                modifier = Modifier
-                    .fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 isPlaying = isPlaying,
-                onPlayClick = onPlayClick
+                // Video cards open the reels player on tap; the corner button still previews inline.
+                onPlayClick = if (prompt.media is FeedMediaUi.Video) onPlayClick else null
             )
-            // BOTTOM CONTENT
 
-            Column(
+            // Soft bottom scrim so the actions stay readable on bright images.
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0.65f to Color.Transparent,
+                            1f to Color.Black.copy(alpha = 0.45f)
+                        )
+                    )
+            )
+
+            DoubleTapHeart(
+                trigger = heartTrigger,
+                modifier = Modifier.align(Alignment.Center)
+            )
+
+            Row(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(14.dp)
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-
-//                Text(
-//                    text = prompt.title,
-//                    maxLines = 2,
-//                    overflow = TextOverflow.Ellipsis,
-//                    style = androidx.compose.material3.MaterialTheme.typography.labelLarge,
-//                    fontWeight = FontWeight.Bold,
-//                    color = Color.White
-//                )
-
-                Spacer(Modifier.height(10.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-
-                    // LIKE
-
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clickable(
-                                indication = null,
-                                interactionSource = remember {
-                                    MutableInteractionSource()
-                                }
-                            ) {
-                                onLikeClick()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-
-                        Icon(
-                            imageVector = if(prompt.isLiked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                           // painter = if(prompt.isLiked) painterResource(Res.drawable.ic_star_filled) else painterResource(Res.drawable.ic_star),
-                            contentDescription = null,
-                            tint = if(prompt.isLiked) {
-                                Color(0xF0D55900)
-                            } else {
-                                Color.White
-                            },
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    Spacer(Modifier.width(8.dp))
-
-                    Text(
-                        text = prompt.likesCount.toString(),
-                        color = Color.White,
-                        fontSize = 12.sp,
-                       // modifier = modifier.align(Alignment.Bottom)
-                    )
-
-                    Spacer(Modifier.weight(1f))
-
-                    // SHARE
-
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clickable(
-                                indication = null,
-                                interactionSource = remember {
-                                    MutableInteractionSource()
-                                }
-                            ) {
-                                onShareClick()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            //painter = painterResource(Res.drawable.ic_share),
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
+                AnimatedLikeButton(
+                    isLiked = prompt.isLiked,
+                    count = prompt.likesCount,
+                    onClick = onLikeClick
+                )
+                Spacer(Modifier.weight(1f))
+                AnimatedShareButton(onClick = onShareClick)
             }
         }
     }

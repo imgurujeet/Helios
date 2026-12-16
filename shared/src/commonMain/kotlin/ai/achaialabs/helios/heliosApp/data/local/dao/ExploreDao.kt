@@ -85,6 +85,11 @@ interface ExploreDao {
         categoryId: String
     )
 
+    @Query("DELETE FROM home_feed WHERE promptId = :promptId")
+    suspend fun deleteFeedRowsForPrompt(
+        promptId: String
+    )
+
     @Query("DELETE FROM prompts WHERE id = :promptId")
     suspend fun deletePrompt(
         promptId: String

@@ -1,13 +1,13 @@
 package ai.achaialabs.helios.heliosApp.ui.navigation.bottomNavBar
 
 import ai.achaialabs.helios.heliosApp.ui.navigation.Explore
-import ai.achaialabs.helios.heliosApp.ui.navigation.Favourite
 import ai.achaialabs.helios.heliosApp.ui.navigation.Home
 import ai.achaialabs.helios.heliosApp.ui.navigation.Profile
+import ai.achaialabs.helios.heliosApp.ui.navigation.Videos
 import ai.achaialabs.helios.heliosApp.ui.navigation.bottomNavBar.model.BottomNavItem
 import ai.achaialabs.helios.heliosApp.ui.navigation.bottomNavBar.model.NavItemIconSource
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.rounded.SmartDisplay
 import helios.shared.generated.resources.Res
 import helios.shared.generated.resources.ic_astrnt
 import helios.shared.generated.resources.ic_saturn
@@ -26,10 +26,11 @@ val bottomNavItem = listOf(
         destination = Explore
 
     ),
+    // Loved moved into Profile; its slot is now the Videos tab.
     BottomNavItem(
-        icon = NavItemIconSource.Vector(imageVector = Icons.Default.FavoriteBorder),
-        label = "Loved",
-        destination = Favourite
+        icon = NavItemIconSource.Vector(imageVector = Icons.Rounded.SmartDisplay),
+        label = "Videos",
+        destination = Videos
     ),
     BottomNavItem(
         icon = NavItemIconSource.Drawable(resId = Res.drawable.ic_astrnt),

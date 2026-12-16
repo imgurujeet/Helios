@@ -11,6 +11,8 @@ fun getDatabase(
     builder: RoomDatabase.Builder<PromptDatabase>
 ): PromptDatabase {
     return builder
+        // Real migrations first; the destructive fallback only covers very old versions.
+        .addMigrations(*ALL_MIGRATIONS)
         .setDriver(BundledSQLiteDriver())
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()

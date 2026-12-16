@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.data.repository
 
+import ai.achaialabs.helios.heliosApp.data.cache.CachePolicy
 import ai.achaialabs.helios.heliosApp.data.local.dao.PromptDao
 import ai.achaialabs.helios.heliosApp.data.local.datasource.HomeFeedLocalDataSource
 import ai.achaialabs.helios.heliosApp.data.local.datasource.HomeHeroLocalDataSource
@@ -24,6 +25,11 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import io.github.jan.supabase.realtime.PostgresAction
+import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlin.time.Clock
 
 class PromptRepositoryImpl(
     private val localPromptDataSource: PromptLocalDataSource,
@@ -129,6 +135,80 @@ class PromptRepositoryImpl(
         }
     }
 
+    /** Last successful first-page refresh per feed, for this app session. */
+    private val lastFeedRefresh = mutableMapOf<HomeFeedType, Long>()
+
+    override suspend fun refreshFeed(
+        feedType: HomeFeedType,
+        force: Boolean
+    ): Result<Boolean> {
+        val now = Clock.System.now().toEpochMilliseconds()
+        val last = lastFeedRefresh[feedType]
+        if (!force && last != null &&
+            now - last < CachePolicy.FEED_REFRESH_INTERVAL.inWholeMilliseconds
+        ) {
+            return Result.success(false)
+        }
+
+        return withContext(Dispatchers.IO) {
+            runCatching {
+                val remotePrompts = remoteDataSource.getHomePrompts(
+                    page = 0,
+                    pageSize = FEED_PAGE_SIZE,
+                    feedType = feedType
+                )
+                val promptEntities = remotePrompts.map { it.toEntity() }
+
+                localPromptDataSource.insertPrompts(promptEntities)
+                localHomeFeedDataSource.replaceFeed(
+                    feedType = feedType,
+                    promptIds = promptEntities.map { it.id }
+                )
+                lastFeedRefresh[feedType] = now
+                true
+            }.onFailure { e ->
+                crashlytics.log("Refresh feed $feedType failed")
+                crashlytics.recordException(e)
+            }
+        }
+    }
+
+    override suspend fun syncVideoFeedRealtime() {
+        try {
+            remoteDataSource.observePromptTableChanges().collect { change ->
+                when (change) {
+                    is PostgresAction.Delete -> {
+                        val id = (change.oldRecord["id"] as? JsonPrimitive)?.contentOrNull
+                        if (!id.isNullOrBlank()) {
+                            localHomeFeedDataSource.removePrompt(id)
+                            promptDao.deletePrompt(id)
+                        }
+                    }
+
+                    is PostgresAction.Insert, is PostgresAction.Update -> {
+                        val record = (change as? PostgresAction.Insert)?.record
+                            ?: (change as PostgresAction.Update).record
+                        val mediaType = (record["media_type"] as? JsonPrimitive)?.contentOrNull
+                        val id = (record["id"] as? JsonPrimitive)?.contentOrNull
+                        val wasCachedVideo = id != null &&
+                            localPromptDataSource.getPromptById(id)?.mediaType == "video"
+                        // Only video changes (or a cached video turned into an image) matter here.
+                        if (mediaType == "video" || wasCachedVideo) {
+                            refreshFeed(HomeFeedType.VIDEO, force = true)
+                        }
+                    }
+
+                    else -> Unit
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            crashlytics.log("Video realtime sync failed")
+            crashlytics.recordException(e)
+        }
+    }
+
     override suspend fun refreshHomeData(
         feedType: HomeFeedType
     ): Result<Unit> {
@@ -224,3 +304,6 @@ class PromptRepositoryImpl(
             }
     }
 }
+
+/** Page size shared by every cached feed (Home and Videos). */
+const val FEED_PAGE_SIZE = 20

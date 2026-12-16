@@ -24,5 +24,8 @@ enum class HomeFeedType {
 
     LATEST,
 
-    POPULAR
+    POPULAR,
+
+    /** The Videos tab: prompts whose media is a video, newest first. */
+    VIDEO
 }

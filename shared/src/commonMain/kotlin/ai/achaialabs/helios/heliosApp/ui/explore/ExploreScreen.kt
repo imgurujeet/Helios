@@ -1,5 +1,12 @@
 package ai.achaialabs.helios.heliosApp.ui.explore
 
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.CircleShape
+import ai.achaialabs.helios.heliosApp.ui.media.VideoThumbnail
+import ai.achaialabs.helios.heliosApp.ui.components.ShimmerAsyncImage
 import ai.achaialabs.helios.heliosApp.ui.components.AdvancedResponsiveCarousel
 import ai.achaialabs.helios.heliosApp.ui.components.CarouselLayoutMode
 import ai.achaialabs.helios.heliosApp.ui.components.CustomCarouselConfig
@@ -65,7 +72,8 @@ fun ExploreScreen(
         promptId: String,
         categoryId: String
     ) -> Unit = { _, _ -> },
-    onUnlockPremiumClick: () -> Unit = {}
+    onUnlockPremiumClick: () -> Unit = {},
+    onVideoClick: (promptId: String) -> Unit = {}
 ) {
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -175,10 +183,11 @@ fun ExploreScreen(
                                 categoryId = categoryRow.category.id,
                                 categoryName = categoryRow.category.name
                             )
-                            onPromptClick(
-                                prompt.id,
-                                categoryRow.category.id
-                            )
+                            if (prompt.media is FeedMediaUi.Video) {
+                                onVideoClick(prompt.id)
+                            } else {
+                                onPromptClick(prompt.id, categoryRow.category.id)
+                            }
                         }
                     ) { prompt, isFocused ->
 
@@ -217,24 +226,36 @@ private fun ExploreCard(
     prompt: PromptUi,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .background(Color.DarkGray)
-    ) {
-        //  Determine the correct URL directly inside the Composable
-        val mediaUrl = when (val media = prompt.media) {
-            is FeedMediaUi.Image -> media.imageUrl
-            is FeedMediaUi.Video -> media.thumbnailUrl ?: media.videoUrl // Fallback if thumbnail is missing
-        }
+    Box(modifier = modifier.fillMaxSize()) {
+        when (val media = prompt.media) {
+            is FeedMediaUi.Image -> ShimmerAsyncImage(
+                model = media.imageUrl,
+                contentDescription = prompt.title,
+                modifier = Modifier.fillMaxSize()
+            )
 
-        AsyncImage(
-            model = mediaUrl,
-            contentDescription = prompt.title,
-            contentScale = ContentScale.Crop, // Ensures the media fills the bounds correctly
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-        )
+            is FeedMediaUi.Video -> {
+                if (media.thumbnailUrl != null) {
+                    ShimmerAsyncImage(
+                        model = media.thumbnailUrl,
+                        contentDescription = prompt.title,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                } else {
+                    VideoThumbnail(videoUrl = media.videoUrl, modifier = Modifier.fillMaxSize())
+                }
+                // Marks reels so users know a tap opens the video player.
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = "Video", tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+            }
+        }
     }
 }

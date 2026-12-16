@@ -37,6 +37,11 @@ data class PromptEntity(
     val tooId: String,
     val tooName: String,
     val tooIconUrl: String?,
+    /** Raw `video_guide` JSON from the backend (added in DB version 15). */
+    val videoGuide: String? = null,
+    /** When this row was last written from the network; drives cache expiry (DB version 15). */
+    @ColumnInfo(defaultValue = "0")
+    val cachedAt: Long = 0L,
 )
 
 

@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.data.local.database
 
+import ai.achaialabs.helios.heliosApp.data.local.dao.CacheDao
 import ai.achaialabs.helios.heliosApp.data.local.dao.ExploreDao
 import ai.achaialabs.helios.heliosApp.data.local.dao.HomeFeedDao
 import ai.achaialabs.helios.heliosApp.data.local.dao.HomeFeedTypeConverter
@@ -20,7 +21,7 @@ import androidx.room.TypeConverters
 
 @Database(
     entities = [PromptEntity::class, HomeFeedEntity::class, HomeHeroEntity::class, UserEntity::class, CategoryEntity::class, ToolEntity::class],
-    version = 14
+    version = 15
 )
 
 @TypeConverters(HomeFeedTypeConverter::class)
@@ -34,5 +35,7 @@ abstract class PromptDatabase : RoomDatabase() {
     abstract fun exploreDao(): ExploreDao
 
     abstract fun toolDao(): ToolDao
+
+    abstract fun cacheDao(): CacheDao
 
 }

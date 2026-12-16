@@ -51,6 +51,8 @@ class ExploreRepositoryImpl(
     override suspend fun deletePromptLocally(
         promptId: String
     ) {
+        // Feed rows first: Home/Videos relations expect the prompt row to exist.
+        exploreDao.deleteFeedRowsForPrompt(promptId)
         exploreDao.deletePrompt(promptId)
     }
 
@@ -146,13 +148,15 @@ class ExploreRepositoryImpl(
 
                             is PostgresAction.Delete -> {
 
-                                val categoryId =
+                                // The deleted row is a prompt: remove that prompt (and its
+                                // feed positions), not a category with the same id.
+                                val promptId =
                                     change.oldRecord["id"]
                                         ?.toString()
                                         ?.trim('"')
 
-                                if (!categoryId.isNullOrBlank()) {
-                                    deleteCategoryLocally(categoryId)
+                                if (!promptId.isNullOrBlank()) {
+                                    deletePromptLocally(promptId)
                                 }
                             }
 

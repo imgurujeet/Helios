@@ -139,6 +139,9 @@ fun HomeScreenContent(
     }
 
 
+    // Each prompt slides in once per screen visit, not every time it scrolls back into view.
+    val seenPromptIds = remember { mutableSetOf<String>() }
+
     LazyVerticalStaggeredGrid(
         columns = StaggeredGridCells.Fixed(2),
         state = listState,
@@ -239,10 +242,15 @@ fun HomeScreenContent(
                     is HomeFeedItem.PromptItem -> {
 
                         val prompt = item.prompt
+                        val isFirstAppearance = remember(prompt.id) { seenPromptIds.add(prompt.id) }
 
                         PromptCard(
                             prompt = prompt,
-                            modifier = Modifier.fillMaxWidth(),
+                            animateEntrance = isFirstAppearance,
+                            // Cards glide to their new slot when the feed reorders (tab switch, refresh).
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem(),
                             isPlaying = uiState.activeVideoId == prompt.id,
                             onPlayClick = { onPlayClick(prompt.id) },
                             onCardClick = { onPromptClick(prompt.id) },
@@ -254,7 +262,9 @@ fun HomeScreenContent(
                     is HomeFeedItem.AdItem -> {
 
                         NativeAdCard(
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .animateItem()
                         )
                     }
                 }

@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.ui.search
 
+import ai.achaialabs.helios.heliosApp.domain.model.FeedMedia
 import ai.achaialabs.helios.heliosApp.ui.CosmicLottieLoader
 import ai.achaialabs.helios.heliosApp.ui.home.components.PromptCard
 import ai.achaialabs.helios.heliosApp.ui.mapper.toUi
@@ -64,6 +65,7 @@ fun SearchScreen(
     chromeState: ChromeState,
     viewModel: SearchViewModel = koinViewModel(),
     onPromptClick: (String) -> Unit,
+    onVideoClick: (String) -> Unit = {},
     onBackClick: () -> Unit
 ) {
     val lazyPagingItems = viewModel.searchResults.collectAsLazyPagingItems()
@@ -126,7 +128,10 @@ fun SearchScreen(
                                     if (prompt != null) {
                                         PromptCard(
                                             prompt = prompt.toUi(),
-                                            onCardClick = { onPromptClick(prompt.id) }
+                                            onCardClick = {
+                                                if (prompt.media is FeedMedia.Video) onVideoClick(prompt.id)
+                                                else onPromptClick(prompt.id)
+                                            }
                                         )
                                     }
                                 }

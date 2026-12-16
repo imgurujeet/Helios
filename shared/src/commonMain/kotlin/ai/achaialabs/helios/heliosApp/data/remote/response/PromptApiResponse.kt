@@ -2,6 +2,7 @@ package ai.achaialabs.helios.heliosApp.data.remote.response
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 @Serializable
 data class PromptApiResponse(
@@ -58,5 +59,9 @@ data class PromptApiResponse(
     @SerialName("is_premium")
     val isPremium: Boolean = false,
     @SerialName("tool")
-    val tool: ToolApiResponse ?= null
+    val tool: ToolApiResponse ?= null,
+
+    /** Step-by-step guide for video prompts (jsonb). Optional: older rows/backends omit it. */
+    @SerialName("video_guide")
+    val videoGuide: JsonElement? = null
 )

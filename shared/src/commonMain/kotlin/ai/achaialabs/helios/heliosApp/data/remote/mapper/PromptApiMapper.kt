@@ -4,6 +4,7 @@ import ai.achaialabs.helios.heliosApp.data.remote.dto.MediaDto
 import ai.achaialabs.helios.heliosApp.data.remote.dto.PromptDto
 import ai.achaialabs.helios.heliosApp.data.remote.dto.StatsDto
 import ai.achaialabs.helios.heliosApp.data.remote.response.PromptApiResponse
+import ai.achaialabs.helios.heliosApp.data.remote.response.toVideoGuideRaw
 import kotlin.time.Instant
 
 fun PromptApiResponse.toPromptDto(): PromptDto {
@@ -44,7 +45,8 @@ fun PromptApiResponse.toPromptDto(): PromptDto {
             .parse(createdAt)
             .toEpochMilliseconds(),
         isPremium = isPremium,
-        tool = tool?.toDto()
+        tool = tool?.toDto(),
+        videoGuide = videoGuide.toVideoGuideRaw()
     )
 
 }
