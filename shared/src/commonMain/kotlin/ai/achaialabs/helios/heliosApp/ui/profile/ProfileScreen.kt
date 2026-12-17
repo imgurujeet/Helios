@@ -1,5 +1,8 @@
 package ai.achaialabs.helios.heliosApp.ui.profile
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
 import ai.achaialabs.helios.heliosApp.app.MainViewModel
 import ai.achaialabs.helios.heliosApp.firebase.fcm.PushNotificationService
 import ai.achaialabs.helios.heliosApp.ui.components.LicensesScreen
@@ -315,6 +318,9 @@ fun ProfileScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // Wide screens: keep the settings list a readable width, centred.
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .widthIn(max = LocalAdaptiveInfo.current.maxContentWidth)
             .verticalScroll(scrollState)
             .padding(padding)
             .padding(horizontal = 18.dp),
@@ -490,7 +496,7 @@ fun ProfileScreenContent(
 
 
 
-        Spacer(modifier = Modifier.height(85.dp))
+        Spacer(modifier = Modifier.height(LocalAdaptiveInfo.current.bottomBarPadding))
     }
 
 

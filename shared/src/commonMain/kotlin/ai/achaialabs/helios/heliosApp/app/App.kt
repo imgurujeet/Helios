@@ -9,6 +9,8 @@ import ai.achaialabs.helios.heliosApp.ui.onboarding.SplashScreen
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -95,8 +97,14 @@ fun App(
         // Use user preference if it exists, otherwise fallback to system default
         val darkTheme = userThemePreference ?: systemTheme
 
-        LaunchedEffect(darkTheme) {
-            SystemUiController.setDarkIcons(!darkTheme)
+        // The splash stays up for its intro animation even when the session
+        // check finishes sooner. Saved so a rotation doesn't replay it.
+        var splashDone by rememberSaveable { mutableStateOf(false) }
+        val screenState = if (splashDone) appState else AppState.Loading
+
+        LaunchedEffect(darkTheme, screenState) {
+            // The splash is always dark, so it needs light status-bar icons.
+            SystemUiController.setDarkIcons(!darkTheme && screenState != AppState.Loading)
         }
         // 1. Initialize SDKs once
         // Bounded memory + disk caches; see CachePolicy.
@@ -148,13 +156,21 @@ fun App(
         MaterialTheme(colorScheme = if (darkTheme) darkColorScheme() else lightColorScheme()) {
             Box(modifier = Modifier.fillMaxSize()) {
                 AnimatedContent(
-                    targetState = appState,
-                    transitionSpec = { fadeIn() togetherWith fadeOut() }
+                    targetState = screenState,
+                    transitionSpec = {
+                        if (initialState == AppState.Loading) {
+                            // Splash exit: zoom slightly into space while fading out
+                            fadeIn(tween(500, delayMillis = 150)) togetherWith
+                                (fadeOut(tween(450)) + scaleOut(tween(450), targetScale = 1.12f))
+                        } else {
+                            fadeIn() togetherWith fadeOut()
+                        }
+                    }
                 ) { state ->
 
                     println("CURRENT SCREEN STATE = $state")
                     when (state) {
-                        AppState.Loading -> SplashScreen(onSplashFinished = { /* Optional trigger */ })
+                        AppState.Loading -> SplashScreen(onSplashFinished = { splashDone = true })
 
                         AppState.Unauthenticated -> LoginScreen(onLoginSuccess = {
                             viewModel.onLoginSuccess()

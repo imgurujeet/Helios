@@ -22,7 +22,7 @@ val bottomNavItem = listOf(
     ),
     BottomNavItem(
         icon = NavItemIconSource.Drawable(resId = Res.drawable.ic_solar_system),
-        label = "Orders",
+        label = "Explore",
         destination = Explore
 
     ),
