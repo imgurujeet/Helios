@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.ui.navigation.bottomNavBar
 
+import ai.achaialabs.helios.personalai.ui.PersonalAiRailButton
 import ai.achaialabs.helios.heliosApp.ui.navigation.Home
 import ai.achaialabs.helios.heliosApp.ui.navigation.bottomNavBar.model.NavItemIconSource
 import ai.achaialabs.helios.heliosApp.utils.Haptics
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -71,7 +73,8 @@ fun navigateToTab(backStack: MutableList<NavKey>, destination: NavKey) {
 @Composable
 fun HeliosNavRail(
     backStack: MutableList<NavKey>,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPersonalAiClick: (() -> Unit)? = null
 ) {
     Row(
         modifier = modifier
@@ -118,6 +121,29 @@ fun HeliosNavRail(
                         }
                     )
                 }
+            }
+            // Helios Personal AI: set apart from the regular tabs.
+            if (onPersonalAiClick != null) {
+                Spacer(Modifier.height(18.dp))
+                HorizontalDivider(
+                    modifier = Modifier.width(40.dp),
+                    thickness = 0.8.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                )
+                Spacer(Modifier.height(14.dp))
+                PersonalAiRailButton(
+                    onClick = {
+                        Haptics.vibrateClick()
+                        onPersonalAiClick()
+                    }
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "Personal AI",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f)
+                )
             }
             Spacer(Modifier.height(16.dp))
         }

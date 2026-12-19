@@ -1,10 +1,9 @@
 package ai.achaialabs.helios.heliosApp.ui.videos.reels
 
+import ai.achaialabs.helios.heliosApp.domain.model.GuideMode
 import ai.achaialabs.helios.heliosApp.domain.model.GuideStep
 import ai.achaialabs.helios.heliosApp.domain.model.Prompt
 import ai.achaialabs.helios.heliosApp.domain.model.Tool
-import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.CosmicGate
-import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PromptContentCard
 import ai.achaialabs.helios.heliosApp.utils.rememberExternalAppLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,6 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalUriHandler
@@ -52,6 +52,27 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.FormatListNumbered
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.sp
+import helios.shared.generated.resources.Res
+import helios.shared.generated.resources.ic_star_orbit
+import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.painterResource
 
 private val Accent = Color(0xFFF59E0B)
 
@@ -65,8 +86,14 @@ private data class ResolvedTool(
 )
 
 /**
- * "Instructions" for a video prompt: best tool, the prompt to copy, step-by-step guide,
- * other tools and tips. Locked behind [CosmicGate] exactly like the prompt detail screen.
+ * "Instructions" for a video prompt. The guide (summary, best tool, steps, tools, tips) is
+ * open to everyone; only the prompt text is locked. Free videos: one rewarded ad reveals every
+ * prompt of the video (and grants the ad-free minutes). Premium videos: Pro only.
+ *
+ * Two layouts, picked by the admin panel:
+ *  - steps: numbered steps, each one can carry its own prompt (no single video-wide prompt);
+ *  - prompt: just the prompt, no steps.
+ * Guides without step prompts keep the old layout: one prompt card, then the steps.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,7 +107,9 @@ fun VideoGuideSheet(
     isAdLoading: Boolean,
     onReveal: () -> Unit,
     onSubscribe: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    /** "Edit my video like this": open to every user, outside the prompt lock. Null hides it. */
+    onEditMyVideo: (() -> Unit)? = null
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val guide = prompt.videoGuide
@@ -89,26 +118,46 @@ fun VideoGuideSheet(
     val resolved = remember(prompt, toolsById) { resolveTools(prompt, toolsById) }
     val bestTool = resolved.firstOrNull()
     val otherTools = resolved.drop(1)
-    val steps = remember(prompt, bestTool) { guide?.steps?.takeIf { it.isNotEmpty() } ?: fallbackSteps(prompt, bestTool) }
+
+    val promptOnly = guide?.mode == GuideMode.PROMPT
+    val stepPrompts = guide?.hasStepPrompts == true && !promptOnly
+    val steps = remember(prompt, bestTool) {
+        when {
+            promptOnly -> emptyList()
+            else -> guide?.steps?.takeIf { it.isNotEmpty() } ?: fallbackSteps(prompt, bestTool)
+        }
+    }
+    val mainPrompt = prompt.content.promptText.takeIf { it.isNotBlank() && !stepPrompts }
+    val promptCount = if (stepPrompts) steps.count { !it.prompt.isNullOrBlank() } else if (mainPrompt != null) 1 else 0
+
+    val unlocked = isPro || (!prompt.isPremium && (isAdFreeActive || isRevealed))
+    val lock = PromptLock(
+        unlocked = unlocked,
+        isPremium = prompt.isPremium,
+        isAdLoading = isAdLoading,
+        adFreeMinutes = adFreeMinutes,
+        promptCount = promptCount,
+        onReveal = onReveal,
+        onSubscribe = onSubscribe
+    )
 
     val launcher = rememberExternalAppLauncher()
     val uriHandler = LocalUriHandler.current
     val clipboard = LocalClipboardManager.current
 
-    // Copies the prompt (so a manual paste works too) and opens the tool with it.
-    val openTool: (ResolvedTool) -> Unit = { tool ->
-        clipboard.setText(AnnotatedString(prompt.content.promptText))
+    // Opens a tool; when the prompt is unlocked it is copied (so a manual paste works too)
+    // and handed to the app. A locked prompt is never copied.
+    val openTool: (ResolvedTool, String?) -> Unit = { tool, text ->
+        val shared = text?.takeIf { unlocked && it.isNotBlank() }
+        shared?.let { clipboard.setText(AnnotatedString(it)) }
         val webUrl = tool.url ?: "https://www.google.com/search?q=${tool.name.trim().replace(' ', '+')}"
         if (tool.packageId.isNullOrBlank()) {
             uriHandler.openUri(webUrl)
         } else {
-            launcher.launch(
-                packageId = tool.packageId,
-                fallbackUrl = webUrl,
-                promptText = prompt.content.promptText
-            )
+            launcher.launch(packageId = tool.packageId, fallbackUrl = webUrl, promptText = shared.orEmpty())
         }
     }
+    val firstPrompt = mainPrompt ?: steps.firstNotNullOfOrNull { it.prompt?.takeIf(String::isNotBlank) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -124,10 +173,11 @@ fun VideoGuideSheet(
                 .padding(bottom = 24.dp)
         ) {
             Text(
-                text = "How to make this video",
-                style = MaterialTheme.typography.labelLarge,
+                text = "HOW TO MAKE THIS VIDEO",
+                style = MaterialTheme.typography.labelMedium,
                 color = Accent,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.2.sp
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -143,58 +193,74 @@ fun VideoGuideSheet(
             ) {
                 guide?.difficulty?.let { InfoChip(Icons.Rounded.SignalCellularAlt, it.replaceFirstChar(Char::uppercase)) }
                 guide?.estimatedMinutes?.let { InfoChip(Icons.Rounded.Schedule, "~$it min") }
-                InfoChip(Icons.Rounded.AutoAwesome, "${steps.size} steps")
+                if (steps.isNotEmpty()) InfoChip(Icons.Rounded.FormatListNumbered, "${steps.size} steps")
+                if (promptCount > 0) {
+                    InfoChip(Icons.Rounded.AutoAwesome, if (promptCount == 1) "1 prompt" else "$promptCount prompts")
+                }
                 if (prompt.isPremium) InfoChip(Icons.Rounded.WorkspacePremium, "Pro")
             }
 
             Spacer(Modifier.height(16.dp))
 
-            CosmicGate(
-                isPremium = prompt.isPremium,
-                isPro = isPro,
-                isRevealed = isRevealed,
-                isAdFreeActive = isAdFreeActive,
-                isAdLoading = isAdLoading,
-                adFreeMinutes = adFreeMinutes,
-                onRevealClick = onReveal,
-                onSubscribeClick = onSubscribe
-            ) {
-                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (onEditMyVideo != null) {
+                EditMyVideoCard(onClick = onEditMyVideo)
+                Spacer(Modifier.height(20.dp))
+            }
 
-                    guide?.summary?.let {
-                        Text(it, style = MaterialTheme.typography.bodyMedium)
-                    }
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                guide?.summary?.let {
+                    Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
 
-                    bestTool?.let { tool ->
-                        BestToolCard(
-                            tool = tool,
-                            reason = guide?.bestToolReason ?: tool.reason,
-                            onOpen = { openTool(tool) }
-                        )
-                    }
+                bestTool?.let { tool ->
+                    BestToolCard(
+                        tool = tool,
+                        reason = guide?.bestToolReason ?: tool.reason,
+                        copiesPrompt = unlocked && firstPrompt != null,
+                        onOpen = { openTool(tool, firstPrompt) }
+                    )
+                }
 
+                if (!unlocked && promptCount > 0) UnlockBanner(lock)
+
+                mainPrompt?.let {
                     SectionTitle("The prompt")
-                    PromptContentCard(prompt = prompt.content.promptText)
+                    GuidePrompt(text = it, lock = lock)
+                }
 
+                if (steps.isNotEmpty()) {
                     SectionTitle("Step by step")
-                    steps.forEachIndexed { index, step ->
-                        StepRow(
-                            number = index + 1,
-                            step = step,
-                            stepTool = step.toolId?.let { id -> resolved.firstOrNull { it.packageId == id } },
-                            onOpenTool = openTool
-                        )
-                    }
-
-                    if (otherTools.isNotEmpty()) {
-                        SectionTitle("Other tools that work")
-                        otherTools.forEach { tool ->
-                            ToolRow(tool = tool, onClick = { openTool(tool) })
+                    Column {
+                        steps.forEachIndexed { index, step ->
+                            StepRow(
+                                number = index + 1,
+                                isLast = index == steps.lastIndex,
+                                step = step,
+                                lock = lock,
+                                stepTool = step.toolId?.let { id -> resolved.firstOrNull { it.packageId == id } },
+                                onOpenTool = { tool -> openTool(tool, step.prompt ?: firstPrompt) }
+                            )
                         }
                     }
+                }
 
-                    guide?.tips?.takeIf { it.isNotEmpty() }?.let { tips ->
-                        SectionTitle("Pro tips")
+                if (otherTools.isNotEmpty()) {
+                    SectionTitle("Other tools that work")
+                    otherTools.forEach { tool ->
+                        ToolRow(tool = tool, onClick = { openTool(tool, firstPrompt) })
+                    }
+                }
+
+                guide?.tips?.takeIf { it.isNotEmpty() }?.let { tips ->
+                    SectionTitle("Pro tips")
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Accent.copy(alpha = 0.07f))
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         tips.forEach { tip ->
                             Row(verticalAlignment = Alignment.Top) {
                                 Icon(
@@ -208,6 +274,165 @@ fun VideoGuideSheet(
                             }
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Everything a prompt card needs to know about the lock. */
+private class PromptLock(
+    val unlocked: Boolean,
+    val isPremium: Boolean,
+    val isAdLoading: Boolean,
+    val adFreeMinutes: Int,
+    val promptCount: Int,
+    val onReveal: () -> Unit,
+    val onSubscribe: () -> Unit
+)
+
+/** One line above the prompts: what is hidden and how one action reveals all of it. */
+@Composable
+private fun UnlockBanner(lock: PromptLock) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.Lock, contentDescription = null, tint = Accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        val what = if (lock.promptCount == 1) "The prompt is hidden." else "${lock.promptCount} prompts are hidden."
+        val how = if (lock.isPremium) "Pro unlocks them." else "Watch one short ad to reveal them all."
+        Text("$what $how", style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+/** A prompt: copyable when unlocked, a masked card with the reveal action when locked. */
+@Composable
+private fun GuidePrompt(text: String, lock: PromptLock) {
+    AnimatedContent(targetState = lock.unlocked, label = "prompt-lock") { unlocked ->
+        if (unlocked) PromptCard(text) else LockedPromptCard(lock)
+    }
+}
+
+@Composable
+private fun PromptCard(text: String) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(1500)
+            copied = false
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, Accent.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Accent, modifier = Modifier.size(14.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(
+                "PROMPT",
+                style = MaterialTheme.typography.labelSmall,
+                color = Accent,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = {
+                clipboard.setText(AnnotatedString(text))
+                copied = true
+            }) {
+                Icon(
+                    if (copied) Icons.Rounded.Check else Icons.Rounded.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                    tint = Accent
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(if (copied) "Copied" else "Copy", color = Accent, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        SelectionContainer {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                modifier = Modifier.padding(end = 8.dp)
+            )
+        }
+    }
+}
+
+/** Masked prompt: fake lines (the real text is never drawn) under a reveal button. */
+@Composable
+private fun LockedPromptCard(lock: PromptLock) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .padding(14.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            listOf(1f, 0.92f, 0.97f, 0.6f).forEach { fraction ->
+                Box(
+                    Modifier
+                        .fillMaxWidth(fraction)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                )
+            }
+        }
+        Column(
+            modifier = Modifier.align(Alignment.Center),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Button(
+                onClick = if (lock.isPremium) lock.onSubscribe else lock.onReveal,
+                enabled = !lock.isAdLoading,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Accent, contentColor = Color.Black)
+            ) {
+                if (lock.isAdLoading) {
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.Black)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Loading ad…", fontWeight = FontWeight.SemiBold)
+                } else if (lock.isPremium) {
+                    Icon(painterResource(Res.drawable.ic_star_orbit), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Unlock with Pro", fontWeight = FontWeight.SemiBold)
+                } else {
+                    Icon(Icons.Rounded.PlayCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (lock.promptCount > 1) "Watch ad to reveal all" else "Watch ad to reveal", fontWeight = FontWeight.SemiBold)
+                }
+            }
+            if (!lock.isPremium) {
+                Spacer(Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "+${lock.adFreeMinutes} min ad-free · ",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "or Get Pro",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Accent,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable(onClick = lock.onSubscribe)
+                    )
                 }
             }
         }
@@ -245,8 +470,41 @@ private fun resolveTools(prompt: Prompt, toolsById: Map<String, Tool>): List<Res
 }
 
 /** Used until the backend has a guide for this video. */
+@Composable
+private fun EditMyVideoCard(onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(Accent, Color(0xFFFF6B6B), Color(0xFF8B5CF6))))
+            .padding(16.dp)
+    ) {
+        Text(
+            text = "Skip the steps",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = Color.White
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = "Send your own video and Helios AI edits it like this one: cuts, captions and music.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.92f)
+        )
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = onClick,
+            colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black)
+        ) {
+            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text("Edit my video like this", fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
 private fun fallbackSteps(prompt: Prompt, bestTool: ResolvedTool?): List<GuideStep> = buildList {
-    add(GuideStep("Copy the prompt", "Tap the copy icon on the prompt above."))
+    add(GuideStep("Copy the prompt", "Tap Copy on the prompt above."))
     add(
         GuideStep(
             title = "Open ${bestTool?.name ?: "your AI video tool"}",
@@ -302,7 +560,7 @@ private fun ToolIcon(tool: ResolvedTool, size: Int) {
 }
 
 @Composable
-private fun BestToolCard(tool: ResolvedTool, reason: String?, onOpen: () -> Unit) {
+private fun BestToolCard(tool: ResolvedTool, reason: String?, copiesPrompt: Boolean, onOpen: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -335,7 +593,7 @@ private fun BestToolCard(tool: ResolvedTool, reason: String?, onOpen: () -> Unit
         ) {
             Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Copy prompt & open ${tool.name}", fontWeight = FontWeight.SemiBold)
+            Text(if (copiesPrompt) "Copy prompt & open ${tool.name}" else "Open ${tool.name}", fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -343,22 +601,47 @@ private fun BestToolCard(tool: ResolvedTool, reason: String?, onOpen: () -> Unit
 @Composable
 private fun StepRow(
     number: Int,
+    isLast: Boolean,
     step: GuideStep,
+    lock: PromptLock,
     stepTool: ResolvedTool?,
     onOpenTool: (ResolvedTool) -> Unit
 ) {
-    Row(verticalAlignment = Alignment.Top) {
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(Accent),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(number.toString(), color = Color.Black, fontWeight = FontWeight.Bold)
+    val lineColor = Accent.copy(alpha = 0.3f)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+    ) {
+        // Number + the line down to the next step.
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(30.dp)) {
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Accent),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(number.toString(), color = Color.Black, fontWeight = FontWeight.Bold)
+            }
+            if (!isLast) {
+                Box(
+                    Modifier
+                        .padding(vertical = 4.dp)
+                        .width(2.dp)
+                        .weight(1f)
+                        .clip(RoundedCornerShape(50))
+                        .background(lineColor)
+                )
+            }
         }
         Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 4.dp, bottom = if (isLast) 0.dp else 20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
             if (step.title.isNotBlank()) {
                 Text(step.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
@@ -369,14 +652,25 @@ private fun StepRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+            step.prompt?.takeIf { it.isNotBlank() }?.let {
+                Spacer(Modifier.height(2.dp))
+                GuidePrompt(text = it, lock = lock)
+            }
             stepTool?.let { tool ->
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "Open ${tool.name} →",
-                    color = Accent,
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.clickable { onOpenTool(tool) }
-                )
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable { onOpenTool(tool) }
+                        .background(Accent.copy(alpha = 0.12f))
+                        .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ToolIcon(tool, size = 22)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Open ${tool.name}", color = Accent, style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.width(4.dp))
+                    Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = null, tint = Accent, modifier = Modifier.size(14.dp))
+                }
             }
         }
     }

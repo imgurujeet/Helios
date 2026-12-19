@@ -109,7 +109,8 @@ fun ProfileScreen(
     onUpgradeClick: () -> Unit,
     onLogout: () -> Unit,
     onRequestNotificationPermission: (() -> Unit)? = null,
-    onLovedClick: () -> Unit = {}
+    onLovedClick: () -> Unit = {},
+    onMyEditsClick: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var activeDialog by remember { mutableStateOf(ProfileDialogType.NONE) }
@@ -256,6 +257,7 @@ fun ProfileScreen(
 
             },
             onLovedClick = onLovedClick,
+            onMyEditsClick = onMyEditsClick,
             onRateClick = {
                 //mainViewModel.launchReview()
                 uriHandler.openUri("https://play.google.com/store/apps/details?id=ai.achaialabs.helios")
@@ -302,6 +304,7 @@ fun ProfileScreenContent(
     onRequestPromptClick: () -> Unit,
     onVideoGalaxyClick: () -> Unit,
     onLovedClick: () -> Unit,
+    onMyEditsClick: (() -> Unit)? = null,
     onRateClick: () -> Unit,
     onHelpClick: () -> Unit,
     onTermsClick: () -> Unit,
@@ -358,6 +361,15 @@ fun ProfileScreenContent(
                 onLovedClick()
             }
         )
+
+        if (onMyEditsClick != null) {
+            SettingsItem(
+                icon = Icons.Rounded.AutoAwesome,
+                title = "My AI video edits",
+                subtitle = "Your clips in a video's style: watch, save, share",
+                onClick = onMyEditsClick
+            )
+        }
 
         Spacer(modifier = Modifier.height(22.dp))
 

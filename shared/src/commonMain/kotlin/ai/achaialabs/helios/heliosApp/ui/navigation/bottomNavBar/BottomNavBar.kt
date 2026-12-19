@@ -3,6 +3,8 @@ package ai.achaialabs.helios.heliosApp.ui.navigation.bottomNavBar
 import ai.achaialabs.helios.heliosApp.ui.navigation.Home
 import ai.achaialabs.helios.heliosApp.ui.navigation.bottomNavBar.model.NavItemIconSource
 import ai.achaialabs.helios.heliosApp.utils.Haptics
+import ai.achaialabs.helios.personalai.ui.PersonalAiNavButton
+import ai.achaialabs.helios.personalai.ui.PersonalAiRailButton
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -59,7 +61,8 @@ import org.jetbrains.compose.resources.painterResource
 
 @Composable
 fun BottomNavBar(
-    backStack: MutableList<NavKey>
+    backStack: MutableList<NavKey>,
+    onPersonalAiClick: (() -> Unit)? = null
 ){
     LocalRippleConfiguration provides null
 
@@ -86,8 +89,12 @@ fun BottomNavBar(
                 .padding(horizontal = 16.dp)
 
         )
-        NavigationBar(
+        Row(
             modifier = Modifier.height(60.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+        NavigationBar(
+            modifier = Modifier.weight(1f).height(60.dp),
             containerColor = Color.Transparent,
             tonalElevation = 0.dp
         ) {
@@ -161,13 +168,46 @@ fun BottomNavBar(
 
             }
         }
+            // Helios Personal AI: its own chip, separate from the tabs.
+            if (onPersonalAiClick != null) {
+                // Thin divider: tabs on the left, Personal AI in its own section.
+                Box(
+                    Modifier
+                        .width(1.dp)
+                        .height(32.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.28f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .width(92.dp)
+                        .height(60.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    PersonalAiRailButton(
+                        onClick = {
+                            Haptics.vibrateClick()
+                            onPersonalAiClick()
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 
 
 @Composable
 fun BottomNavBarFloating(
-    backStack: MutableList<NavKey>
+    backStack: MutableList<NavKey>,
+    onPersonalAiClick: (() -> Unit)? = null
 ) {
 
     BoxWithConstraints(
@@ -178,10 +218,15 @@ fun BottomNavBarFloating(
     ) {
 
 
+        val pillWidth = maxWidth * 0.62f
+        Row(
+            modifier = Modifier.padding(bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
         Row(
             modifier = Modifier
-                .padding(bottom = 12.dp)
-                .fillMaxWidth(0.62f)
+                .width(pillWidth)
                 .height(60.dp)
                 .shadow(
                     elevation = 20.dp,
@@ -276,6 +321,19 @@ fun BottomNavBarFloating(
 
             }
 
+        }
+
+            // Helios Personal AI: a separate round chip beside the tabs; the pair stays centred.
+            if (onPersonalAiClick != null) {
+                PersonalAiNavButton(
+                    onClick = {
+                        Haptics.vibrateClick()
+                        onPersonalAiClick()
+                    },
+                    size = 60.dp,
+                    floating = true
+                )
+            }
         }
 
     }

@@ -1,5 +1,8 @@
 package ai.achaialabs.helios.heliosApp.ui.promptDetail
 
+import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.RelatedPromptsRow
+import kotlinx.coroutines.launch
+import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PersonalizePromptCard
 import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -72,6 +75,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -110,9 +114,11 @@ fun PromptDetailScreen(
         key = promptId
     ),
     onBackClick: () -> Unit,
-    onSubScribeClick: () -> Unit
+    onSubScribeClick: () -> Unit,
+    onPersonalizeClick: (title: String, prompt: String, imageUrl: String?) -> Unit = { _, _, _ -> }
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val relatedScope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
     val clipboardManager = LocalClipboardManager.current
     var sharePrompt by remember {
@@ -312,6 +318,30 @@ fun PromptDetailScreen(
 
 
 
+                            // Helios Personal AI: tailor this library prompt to the user.
+                            // Outside the lock so it's always clear; premium prompts stay premium
+                            // (the card leads to Pro, never to the AI with the hidden text).
+                            item {
+                                val locked = currentPrompt.isPremium && !uiState.isProUser
+                                Box {
+                                    PersonalizePromptCard(
+                                        firstName = uiState.userFirstName,
+                                        locked = locked,
+                                        onClick = {
+                                            if (locked) onSubScribeClick()
+                                            else onPersonalizeClick(
+                                                currentPrompt.content.title,
+                                                currentPrompt.content.promptText,
+                                                when (val m = currentPrompt.media) {
+                                                    is FeedMedia.Image -> m.imageUrl
+                                                    is FeedMedia.Video -> m.thumbnailUrl
+                                                }
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+
                             // 4. Tools pass in dynamically. Highlight updates automatically!
                             // --- ACCESS BLOCK ---
                             item {
@@ -371,6 +401,26 @@ fun PromptDetailScreen(
                                 }
                             }
 
+                            // More like this: same category first, then the rest of the feed.
+                            item {
+                                val related = remember(currentPrompt.id, uiState.prompts) {
+                                    val others = uiState.prompts.withIndex().filter { it.value.id != currentPrompt.id }
+                                    (others.filter { it.value.category.id == currentPrompt.category.id } +
+                                        others.filter { it.value.category.id != currentPrompt.category.id })
+                                        .take(10)
+                                }
+                                if (related.isNotEmpty()) {
+                                    RelatedPromptsRow(
+                                        related = related.map { it.value },
+                                        onClick = { picked ->
+                                            val index = related.first { it.value.id == picked.id }.index
+                                            relatedScope.launch { pagerState.animateScrollToPage(index) }
+                                        }
+                                    )
+                                }
+                            }
+
+                            // Tags after "More like this", folded to the first few.
                             item { TagsSection(currentPrompt = currentPrompt) }
                            // item { HeliosRecommendationCard() }
 
@@ -531,10 +581,21 @@ fun EndOfUniverseCard() {
 }
 
 
+/** Shows the first [VISIBLE_TAGS] tags; a "+N more" chip expands the rest. */
+private const val VISIBLE_TAGS = 6
+
 @Composable
 fun TagsSection(currentPrompt: Prompt) {
+    val tags = currentPrompt.metadata.tags.filter { it.isNotBlank() }
+    if (tags.isEmpty()) return
+    var expanded by remember(currentPrompt.id) { mutableStateOf(false) }
+    val hidden = tags.size - VISIBLE_TAGS
+    val shown = if (expanded || hidden <= 0) tags else tags.take(VISIBLE_TAGS)
+
     Column(
-        modifier = Modifier.padding(horizontal = 12.dp)
+        modifier = Modifier
+            .padding(horizontal = 12.dp)
+            .animateContentSize()
     ) {
         Text(
             text = "Cosmic Tags",
@@ -546,7 +607,7 @@ fun TagsSection(currentPrompt: Prompt) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            currentPrompt.metadata.tags.forEach { tag ->
+            shown.forEach { tag ->
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = CosmicDarkBg.copy(alpha = 0.6f),
@@ -557,6 +618,21 @@ fun TagsSection(currentPrompt: Prompt) {
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.8f)
+                    )
+                }
+            }
+            if (hidden > 0) {
+                Surface(
+                    onClick = { expanded = !expanded },
+                    shape = RoundedCornerShape(8.dp),
+                    color = CosmicAccent.copy(alpha = 0.12f),
+                    border = BorderStroke(1.dp, CosmicAccent.copy(alpha = 0.5f))
+                ) {
+                    Text(
+                        text = if (expanded) "Show less" else "+$hidden more",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = CosmicAccent
                     )
                 }
             }

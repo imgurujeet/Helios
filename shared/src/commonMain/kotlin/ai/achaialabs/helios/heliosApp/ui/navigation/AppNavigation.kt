@@ -1,5 +1,12 @@
 package ai.achaialabs.helios.heliosApp.ui.navigation
 
+import androidx.compose.runtime.collectAsState
+import org.koin.compose.viewmodel.koinViewModel
+import ai.achaialabs.helios.heliosApp.ad.NativeAdCard
+import ai.achaialabs.helios.heliosApp.ui.personalai.AiChatAdsViewModel
+import ai.achaialabs.helios.heliosApp.utils.rememberExternalAppLauncher
+import ai.achaialabs.helios.personalai.ui.MyContextScreen
+import ai.achaialabs.helios.personalai.ui.PersonalAiScreen
 import ai.achaialabs.helios.heliosApp.data.local.NavigationStyle
 import ai.achaialabs.helios.heliosApp.ui.explore.ExploreScreen
 import ai.achaialabs.helios.heliosApp.ui.favourite.FavouriteScreen
@@ -13,6 +20,12 @@ import ai.achaialabs.helios.heliosApp.ui.promptDetail.PromptDetailScreen
 import ai.achaialabs.helios.heliosApp.ui.search.SearchScreen
 import ai.achaialabs.helios.heliosApp.ui.videos.VideosScreen
 import ai.achaialabs.helios.heliosApp.ui.videos.reels.VideoReelsScreen
+import org.koin.compose.koinInject
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ai.achaialabs.helios.heliosApp.ui.videos.myedits.MyEditsScreen
+import ai.achaialabs.helios.heliosApp.editor.EditorNavigation
+import ai.achaialabs.helios.heliosApp.domain.repository.EditorRepository
 import ai.achaialabs.helios.heliosApp.ui.viewall.ViewAllScreen
 import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
 import ai.achaialabs.helios.heliosApp.ui.adaptive.adaptiveInfoFor
@@ -72,6 +85,16 @@ fun AppNavigation(
         }
     }
 
+    // A tapped "your video is ready" notification opens My edits.
+    val openMyEdits by EditorNavigation.openMyEdits.collectAsStateWithLifecycle()
+    LaunchedEffect(openMyEdits) {
+        if (openMyEdits) {
+            if (backStack.lastOrNull() != MyEdits) backStack.add(MyEdits)
+            EditorNavigation.consumed()
+        }
+    }
+    val editorRepository: EditorRepository = koinInject()
+
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val adaptiveInfo = remember(maxWidth) { adaptiveInfoFor(maxWidth) }
@@ -87,7 +110,10 @@ fun AppNavigation(
             enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
             exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
         ) {
-            HeliosNavRail(backStack)
+            HeliosNavRail(
+                backStack = backStack,
+                onPersonalAiClick = { chromeState.navigateTo(PersonalAi()) }
+            )
         }
 
         NavDisplay(
@@ -168,6 +194,19 @@ fun AppNavigation(
                         onLovedClick = {
                             chromeState.navigateTo(Favourite)
                         },
+                        onMyEditsClick = if (editorRepository.isEnabled) {
+                            { chromeState.navigateTo(MyEdits) }
+                        } else null,
+                    )
+                }
+
+                MyEdits -> NavEntry(key) {
+                    MyEditsScreen(
+                        onBack = goBack,
+                        onBrowseVideos = {
+                            goBack()
+                            chromeState.navigateTo(Videos)
+                        }
                     )
                 }
 
@@ -188,6 +227,9 @@ fun AppNavigation(
                         },
                         onSubscribeClick = {
                             showPaywall = true
+                        },
+                        onOpenMyEdits = {
+                            chromeState.navigateTo(MyEdits)
                         }
                     )
                 }
@@ -214,8 +256,38 @@ fun AppNavigation(
                         },
                         onSubScribeClick = {
                             showPaywall = true
+                        },
+                        onPersonalizeClick = { title, prompt, imageUrl ->
+                            chromeState.navigateTo(PersonalAi(seedTitle = title, seedPrompt = prompt, seedImageUrl = imageUrl))
                         }
                     )
+                }
+
+                is PersonalAi -> NavEntry(key) {
+                    val launcher = rememberExternalAppLauncher()
+                    val adsViewModel: AiChatAdsViewModel = koinViewModel()
+                    val showAds by adsViewModel.showAds.collectAsState()
+                    PersonalAiScreen(
+                        replyAd = if (showAds) ({ NativeAdCard() }) else null,
+                        onReplyReady = adsViewModel::onReplyReady,
+                        seedTitle = key.seedTitle,
+                        seedPrompt = key.seedPrompt,
+                        seedImageUrl = key.seedImageUrl,
+                        onBack = { goBack() },
+                        onOpenMyContext = { chromeState.navigateTo(MyContext) },
+                        onOpenLibraryPrompt = { id -> chromeState.navigateTo(PromptDetail(id)) },
+                        onOpenInTool = { tool, text ->
+                            launcher.launch(
+                                packageId = tool.packageId,
+                                fallbackUrl = tool.webUrl,
+                                promptText = text
+                            )
+                        }
+                    )
+                }
+
+                MyContext -> NavEntry(key) {
+                    MyContextScreen(onBack = { goBack() })
                 }
 
                 else -> error("Unknown key: $key")
@@ -233,11 +305,11 @@ fun AppNavigation(
                 ScrollAwareBottomBar(visible = chromeState.bottomBarVisible) {
                     when (navigationStyle) {
                         NavigationStyle.MATERIAL -> {
-                            BottomNavBar(backStack)
+                            BottomNavBar(backStack, onPersonalAiClick = { chromeState.navigateTo(PersonalAi()) })
                         }
 
                         NavigationStyle.FLOATING -> {
-                            BottomNavBarFloating(backStack)
+                            BottomNavBarFloating(backStack, onPersonalAiClick = { chromeState.navigateTo(PersonalAi()) })
                         }
                     }
                 }

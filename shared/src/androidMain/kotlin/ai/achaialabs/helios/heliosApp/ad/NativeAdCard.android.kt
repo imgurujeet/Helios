@@ -1,5 +1,7 @@
 package ai.achaialabs.helios.heliosApp.ad
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -27,6 +29,9 @@ actual fun NativeAdCard(
 ) {
 
     val adManager: AdManager = koinInject()
+    // Recompose when the ad finishes loading, so a late ad still appears.
+    @Suppress("UNUSED_VARIABLE")
+    val adState by adManager.nativeAdState.collectAsState()
 
     val nativeAd =
         (adManager as? AndroidAdManager)?.getNativeAd()
