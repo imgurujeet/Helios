@@ -30,3 +30,11 @@ docs/PERSONAL_AI_*.md
 
 # Supabase backend (private)
 supabase/
+
+# Local build outputs, crash logs and tool scratch files
+androidApp/release/*.apk
+androidApp/release/*.aab
+androidApp/release/baselineProfiles/
+hs_err_pid*.log
+replay_pid*.log
+.artifacts/
