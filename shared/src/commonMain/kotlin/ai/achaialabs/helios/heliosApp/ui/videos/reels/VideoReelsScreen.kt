@@ -199,9 +199,9 @@ private fun ReelsPager(
     val scope = rememberCoroutineScope()
 
     // Once the pending video is unlocked (same unlock as Instructions), go on to the editor.
-    LaunchedEffect(uiState.revealedIds, uiState.isAdFreeActive, createAfterUnlock) {
+    LaunchedEffect(uiState.revealedIds, createAfterUnlock) {
         val pending = createAfterUnlock ?: return@LaunchedEffect
-        if (pending in uiState.revealedIds || uiState.isAdFreeActive) {
+        if (pending in uiState.revealedIds) {
             createAfterUnlock = null
             guideFor = null
             createFor = uiState.videos.firstOrNull { it.id == pending }

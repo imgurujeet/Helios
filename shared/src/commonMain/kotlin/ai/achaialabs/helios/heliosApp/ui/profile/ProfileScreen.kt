@@ -1,5 +1,7 @@
 package ai.achaialabs.helios.heliosApp.ui.profile
 
+import androidx.compose.material.icons.rounded.Lock
+import ai.achaialabs.helios.heliosApp.editor.EditorFeature
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
@@ -362,7 +364,16 @@ fun ProfileScreenContent(
             }
         )
 
-        if (onMyEditsClick != null) {
+        if (!EditorFeature.RELEASED) {
+            SettingsItem(
+                icon = Icons.Rounded.Lock,
+                title = "My AI video edits",
+                subtitle = "Edit your clips in any video's style. Coming in the next update.",
+                badge = "SOON",
+                enabled = false,
+                onClick = {}
+            )
+        } else if (onMyEditsClick != null) {
             SettingsItem(
                 icon = Icons.Rounded.AutoAwesome,
                 title = "My AI video edits",

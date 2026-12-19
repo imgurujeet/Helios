@@ -42,6 +42,8 @@ data class PromptEntity(
     /** When this row was last written from the network; drives cache expiry (DB version 15). */
     @ColumnInfo(defaultValue = "0")
     val cachedAt: Long = 0L,
+    /** Raw `prompt_set` JSON: carousel slides / design variants (DB version 16). */
+    val promptSet: String? = null,
 )
 
 

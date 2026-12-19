@@ -21,7 +21,9 @@ data class PromptDto(
     val isPremium: Boolean = false,
     val tool: ToolDto?,
     /** Raw `video_guide` JSON, parsed in the data mappers. */
-    val videoGuide: String? = null
+    val videoGuide: String? = null,
+    /** Raw `prompt_set` JSON, parsed in the data mappers. */
+    val promptSet: String? = null
 )
 
 @Serializable

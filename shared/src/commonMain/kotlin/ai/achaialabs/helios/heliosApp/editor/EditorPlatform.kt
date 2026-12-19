@@ -11,6 +11,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
+ * Release switch for AI video editing ("Edit my video like this" + My edits).
+ * Off: Profile shows the entry locked as "coming soon", reels hide the edit buttons and the
+ * guide shows a teaser. Flip to true in the update that ships the feature.
+ */
+object EditorFeature {
+    const val RELEASED: Boolean = false
+}
+
+/**
  * Jobs the background upload is working on, shared with the UI for this app process.
  * Keyed by a local id until the server returns a job id.
  */

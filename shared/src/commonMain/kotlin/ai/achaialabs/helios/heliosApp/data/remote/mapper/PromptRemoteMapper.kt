@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.data.remote.mapper
 
+import ai.achaialabs.helios.heliosApp.data.remote.response.parsePromptSet
 import ai.achaialabs.helios.heliosApp.data.local.entity.CategoryEntity
 import ai.achaialabs.helios.heliosApp.data.local.entity.PromptEntity
 import ai.achaialabs.helios.heliosApp.data.local.entity.ToolEntity
@@ -45,6 +46,7 @@ fun PromptDto.toEntity(): PromptEntity {
         tooName = tool?.name ?:"",
         tooIconUrl = tool?.iconUrl ?:"",
         videoGuide = videoGuide,
+        promptSet = promptSet,
         // Every network write refreshes the timestamp; CacheMaintenance expires old, unused rows.
         cachedAt = Clock.System.now().toEpochMilliseconds(),
     )
@@ -94,7 +96,8 @@ fun PromptDto.toDomain(): Prompt {
         interactions = PromptInteractions(isLiked = isLiked, isBookmarked = isBookmarked),
         metadata = PromptMetadata(tags = tags, createdAt = createdAt),
         isPremium = this.isPremium,
-        videoGuide = parseVideoGuide(videoGuide)
+        videoGuide = parseVideoGuide(videoGuide),
+        promptSet = parsePromptSet(promptSet, id)
     )
 }
 

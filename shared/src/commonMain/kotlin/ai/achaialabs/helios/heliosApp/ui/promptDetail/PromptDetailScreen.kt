@@ -1,8 +1,18 @@
 package ai.achaialabs.helios.heliosApp.ui.promptDetail
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.runtime.derivedStateOf
+import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.MakeItMineFab
+import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.LockedPromptPreview
+import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PromptAccess
+import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PromptActionPanel
+import androidx.compose.runtime.mutableIntStateOf
+import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PromptSetStrip
+import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PersonalizeSetSheet
+import ai.achaialabs.helios.heliosApp.domain.model.withVariant
+import ai.achaialabs.helios.heliosApp.domain.model.variants
 import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.RelatedPromptsRow
 import kotlinx.coroutines.launch
-import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PersonalizePromptCard
 import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
@@ -23,9 +33,7 @@ import ai.achaialabs.helios.heliosApp.domain.model.FeedMedia
 import ai.achaialabs.helios.heliosApp.domain.model.Prompt
 import ai.achaialabs.helios.heliosApp.ui.CosmicLottieLoader
 import ai.achaialabs.helios.heliosApp.ui.model.FeedMediaUi
-import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.CosmicGate
 import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.HeroImageSection
-import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.LaunchControlCard
 import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PromptContentCard
 import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PromptDetailTopBar
 import ai.achaialabs.helios.heliosApp.ui.promptDetail.components.PromptInstructionCard
@@ -124,6 +132,8 @@ fun PromptDetailScreen(
     var sharePrompt by remember {
         mutableStateOf<Prompt?>(null)
     }
+    // "Personalise all slides" of a carousel.
+    var personalizeSetFor by remember { mutableStateOf<Prompt?>(null) }
     var showPreparingShare by remember {
         mutableStateOf(false)
     }
@@ -174,6 +184,14 @@ fun PromptDetailScreen(
 
     if (showPreparingShare) {
         PreparingShareDialog()
+    }
+
+    personalizeSetFor?.let { setPrompt ->
+        PersonalizeSetSheet(
+            setTitle = setPrompt.promptSet?.title ?: setPrompt.content.title,
+            variants = remember(setPrompt) { setPrompt.variants() },
+            onDismiss = { personalizeSetFor = null }
+        )
     }
 
     // --- Ambient background: tinted by the colour of the prompt on screen, cross-fading as you swipe.
@@ -268,9 +286,26 @@ fun PromptDetailScreen(
                     if (page < uiState.prompts.size) {
 
                         val currentPrompt = uiState.prompts[page]
+                        // Carousel slides / design variants: same prompt, the picked one swaps
+                        // the image and prompt text in place.
+                        val variants = remember(currentPrompt) { currentPrompt.variants() }
+                        var selectedVariant by remember(currentPrompt.id) { mutableIntStateOf(0) }
+                        val shown = remember(currentPrompt, variants, selectedVariant) {
+                            currentPrompt.withVariant(variants[selectedVariant.coerceIn(0, variants.lastIndex)])
+                        }
                         val listState = rememberLazyListState()
                         val isFocused = pagerState.currentPage == page
+                        val access = when {
+                            uiState.isProUser -> PromptAccess.UNLOCKED
+                            currentPrompt.isPremium -> PromptAccess.NEEDS_PRO
+                            uiState.isAdFreeActive || currentPrompt.id in uiState.revealedPrompts -> PromptAccess.UNLOCKED
+                            else -> PromptAccess.NEEDS_AD
+                        }
+                        val copyShown = {
+                            clipboardManager.setText(AnnotatedString(shown.content.promptText))
+                        }
 
+                        Box(Modifier.fillMaxSize()) {
                         LazyColumn(
                             state = listState,
                             modifier = Modifier
@@ -288,7 +323,7 @@ fun PromptDetailScreen(
                             item {
                                 Column {
                                     HeroImageSection(
-                                        currentPrompt = currentPrompt,
+                                        currentPrompt = shown,
                                         modifier = Modifier
                                             .fillMaxWidth()
                                         .heightIn(200.dp, 650.dp),
@@ -299,7 +334,7 @@ fun PromptDetailScreen(
                                         isPlaying = isFocused,
                                         onShareClick = {
                                             showPreparingShare = true
-                                            sharePrompt = currentPrompt
+                                            sharePrompt = shown
 
                                         }
                                     )
@@ -318,88 +353,72 @@ fun PromptDetailScreen(
 
 
 
-                            // Helios Personal AI: tailor this library prompt to the user.
-                            // Outside the lock so it's always clear; premium prompts stay premium
-                            // (the card leads to Pro, never to the AI with the hidden text).
-                            item {
-                                val locked = currentPrompt.isPremium && !uiState.isProUser
-                                Box {
-                                    PersonalizePromptCard(
-                                        firstName = uiState.userFirstName,
-                                        locked = locked,
-                                        onClick = {
-                                            if (locked) onSubScribeClick()
-                                            else onPersonalizeClick(
-                                                currentPrompt.content.title,
-                                                currentPrompt.content.promptText,
-                                                when (val m = currentPrompt.media) {
-                                                    is FeedMedia.Image -> m.imageUrl
-                                                    is FeedMedia.Video -> m.thumbnailUrl
-                                                }
-                                            )
-                                        }
+                            // The rest of the set, small, right under the image.
+                            if (variants.size > 1) {
+                                item(key = "set-${currentPrompt.id}") {
+                                    PromptSetStrip(
+                                        title = currentPrompt.promptSet?.title,
+                                        variants = variants,
+                                        selected = selectedVariant,
+                                        onSelect = { selectedVariant = it }
                                     )
                                 }
                             }
 
-                            // 4. Tools pass in dynamically. Highlight updates automatically!
-                            // --- ACCESS BLOCK ---
-                            item {
-                                CosmicGate(
-                                    isPremium = currentPrompt.isPremium,
-                                    isPro = uiState.isProUser,
-                                    isRevealed = uiState.revealedPrompts.contains(currentPrompt.id),
-                                    isAdFreeActive = uiState.isAdFreeActive,
-                                    adFreeMinutes = uiState.adFreeMinutes,
-                                    isAdLoading =
-                                        uiState.rewardedAdState is RewardedAdState.Loading,
-                                    onRevealClick = {
-                                        viewModel.revealPrompt(
-                                            currentPrompt.id
+                            // The prompt (or its locked shape) and how to use it.
+                            item(key = "prompt-${currentPrompt.id}") {
+                                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    if (access == PromptAccess.UNLOCKED) {
+                                        PromptContentCard(prompt = shown.content.promptText)
+                                    } else {
+                                        LockedPromptPreview(
+                                            text = shown.content.promptText,
+                                            needsPro = access == PromptAccess.NEEDS_PRO,
+                                            isAdLoading = uiState.rewardedAdState is RewardedAdState.Loading,
+                                            onReveal = { viewModel.revealPrompt(currentPrompt.id) },
+                                            onGetPro = onSubScribeClick
                                         )
-                                    },
-                                    onSubscribeClick = {
-                                       onSubScribeClick()
-                                    }
-                                ) {
-
-                                    Column {
-
-                                        LaunchControlCard(
-                                            recommendedToolId = currentPrompt.recommendedTools?.id.orEmpty(),
-                                            tools = uiState.tools,
-                                            isLoading = uiState.isToolsLoading,
-                                            onToolClick = {
-                                                // Copy the prompt itself (not the instructions), the same text
-                                                // that is passed to the AI app, so a manual paste matches.
-                                                val promptText = currentPrompt.content.promptText.orEmpty()
-
-                                                clipboardManager.setText(
-                                                    AnnotatedString(promptText)
-                                                )
-
-                                                appLauncher.launch(
-                                                    packageId = it.id,
-                                                    fallbackUrl = "https://google.com/search?q=${it.name}",
-                                                    promptText = promptText
-                                                )
-                                            }
-                                        )
-
-                                        Spacer(modifier = Modifier.height(16.dp))
-
-                                        PromptContentCard(
-                                            prompt = currentPrompt.content.promptText
-                                        )
-
-                                        Spacer(modifier = Modifier.height(16.dp))
-                                        PromptInstructionCard(
-                                            text = currentPrompt.content.description.toString()
-                                        )
-
                                     }
                                 }
                             }
+
+                            // Use it: copy & open the best app (once unlocked), other apps below.
+                            item(key = "actions-${currentPrompt.id}") {
+                                val sortedTools = remember(uiState.tools, currentPrompt.recommendedTools?.id) {
+                                    val bestId = currentPrompt.recommendedTools?.id
+                                    uiState.tools.sortedByDescending { it.id == bestId }
+                                }
+                                val bestTool = sortedTools.firstOrNull { it.id == currentPrompt.recommendedTools?.id }
+                                    ?: sortedTools.firstOrNull()
+                                PromptActionPanel(
+                                    access = access,
+                                    isAdLoading = uiState.rewardedAdState is RewardedAdState.Loading,
+                                    adFreeMinutes = uiState.adFreeMinutes,
+                                    bestTool = bestTool,
+                                    otherTools = if (access == PromptAccess.UNLOCKED) sortedTools.filter { it.id != bestTool?.id } else sortedTools,
+                                    onUnlockWithAd = { viewModel.revealPrompt(currentPrompt.id) },
+                                    onGetPro = onSubScribeClick,
+                                    onOpenTool = { tool ->
+                                        // Copy the prompt itself, the same text passed to the app,
+                                        // so a manual paste matches.
+                                        val promptText = shown.content.promptText
+                                        clipboardManager.setText(AnnotatedString(promptText))
+                                        appLauncher.launch(
+                                            packageId = tool.id,
+                                            fallbackUrl = "https://google.com/search?q=${tool.name}",
+                                            promptText = promptText
+                                        )
+                                    },
+                                    onCopy = copyShown
+                                )
+                            }
+
+                            // How to use it, after the actions.
+                            shown.content.description
+                                ?.takeIf { it.isNotBlank() && it != "null" }
+                                ?.let { text ->
+                                    item(key = "instructions-${currentPrompt.id}") { PromptInstructionCard(text = text) }
+                                }
 
                             // More like this: same category first, then the rest of the feed.
                             item {
@@ -436,6 +455,33 @@ fun PromptDetailScreen(
                             }
 
 
+                        }
+
+                        // Helios AI, floating: always one tap away, never in the way.
+                        val fabExpanded by remember(listState) {
+                            derivedStateOf { listState.firstVisibleItemIndex == 0 && !listState.isScrollInProgress }
+                        }
+                        MakeItMineFab(
+                            expanded = fabExpanded,
+                            setSize = variants.size,
+                            locked = access == PromptAccess.NEEDS_PRO,
+                            onLocked = onSubScribeClick,
+                            onMakeItMine = {
+                                onPersonalizeClick(
+                                    shown.content.title,
+                                    shown.content.promptText,
+                                    when (val m = shown.media) {
+                                        is FeedMedia.Image -> m.imageUrl
+                                        is FeedMedia.Video -> m.thumbnailUrl
+                                    }
+                                )
+                            },
+                            onMakeSetMine = { personalizeSetFor = currentPrompt },
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .navigationBarsPadding()
+                                .padding(end = 20.dp, bottom = 20.dp)
+                        )
                         }
 
                     } else {

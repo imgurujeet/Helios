@@ -23,6 +23,9 @@ data class PromptUi(
     val createdAtText: String,
     val isPremium: Boolean,
     val recommendedTools: ToolUi ?= null,
+    /** Items in the prompt's carousel / variant set, including itself; 0 when it has none. */
+    val setSize: Int = 0,
+    val isCarousel: Boolean = false,
 
 )
 

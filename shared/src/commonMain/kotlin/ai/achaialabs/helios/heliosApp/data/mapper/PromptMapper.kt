@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.data.mapper
 
+import ai.achaialabs.helios.heliosApp.data.remote.response.parsePromptSet
 import ai.achaialabs.helios.heliosApp.data.local.entity.PromptEntity
 import ai.achaialabs.helios.heliosApp.data.remote.response.parseVideoGuide
 import ai.achaialabs.helios.heliosApp.domain.filter.PromptFilter
@@ -62,7 +63,8 @@ fun PromptEntity.toDomain(): Prompt {
             name = tooName,
             iconUrl = tooIconUrl ?: ""
         ),
-        videoGuide = parseVideoGuide(videoGuide)
+        videoGuide = parseVideoGuide(videoGuide),
+        promptSet = parsePromptSet(promptSet, id)
     )
 }
 

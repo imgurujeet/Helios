@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.personalai.ui
 
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -50,7 +51,9 @@ fun HeliosAiGlyph(
     modifier: Modifier = Modifier,
     size: Dp = 28.dp,
     intensity: Float = 0f,
-    rotate: Boolean = true
+    rotate: Boolean = true,
+    /** Solid colour instead of the gradient, for gradient backgrounds where it would vanish. */
+    tint: Color? = null
 ) {
     val icon = remember { heliosAiIcon() }
     val transition = rememberInfiniteTransition(label = "aiGlow")
@@ -91,6 +94,7 @@ fun HeliosAiGlyph(
         Image(
             icon,
             contentDescription = null,
+            colorFilter = tint?.let { ColorFilter.tint(it) },
             modifier = Modifier
                 .size(size * 0.86f)
                 .graphicsLayer { if (rotate) rotationZ = spin }

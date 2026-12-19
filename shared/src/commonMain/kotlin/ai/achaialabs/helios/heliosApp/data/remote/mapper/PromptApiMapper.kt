@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.data.remote.mapper
 
+import ai.achaialabs.helios.heliosApp.data.remote.response.toPromptSetRaw
 import ai.achaialabs.helios.heliosApp.data.remote.dto.MediaDto
 import ai.achaialabs.helios.heliosApp.data.remote.dto.PromptDto
 import ai.achaialabs.helios.heliosApp.data.remote.dto.StatsDto
@@ -46,7 +47,8 @@ fun PromptApiResponse.toPromptDto(): PromptDto {
             .toEpochMilliseconds(),
         isPremium = isPremium,
         tool = tool?.toDto(),
-        videoGuide = videoGuide.toVideoGuideRaw()
+        videoGuide = videoGuide.toVideoGuideRaw(),
+        promptSet = promptSet.toPromptSetRaw()
     )
 
 }

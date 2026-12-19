@@ -4,6 +4,7 @@ import ai.achaialabs.helios.heliosApp.domain.model.GuideMode
 import ai.achaialabs.helios.heliosApp.domain.model.GuideStep
 import ai.achaialabs.helios.heliosApp.domain.model.Prompt
 import ai.achaialabs.helios.heliosApp.domain.model.Tool
+import ai.achaialabs.helios.heliosApp.editor.EditorFeature
 import ai.achaialabs.helios.heliosApp.utils.rememberExternalAppLauncher
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -130,7 +131,8 @@ fun VideoGuideSheet(
     val mainPrompt = prompt.content.promptText.takeIf { it.isNotBlank() && !stepPrompts }
     val promptCount = if (stepPrompts) steps.count { !it.prompt.isNullOrBlank() } else if (mainPrompt != null) 1 else 0
 
-    val unlocked = isPro || (!prompt.isPremium && (isAdFreeActive || isRevealed))
+    // Ad-free time doesn't unlock video prompts: each new video needs its own ad (or Pro).
+    val unlocked = isPro || (!prompt.isPremium && isRevealed)
     val lock = PromptLock(
         unlocked = unlocked,
         isPremium = prompt.isPremium,
@@ -204,6 +206,9 @@ fun VideoGuideSheet(
 
             if (onEditMyVideo != null) {
                 EditMyVideoCard(onClick = onEditMyVideo)
+                Spacer(Modifier.height(20.dp))
+            } else if (!EditorFeature.RELEASED) {
+                EditComingSoonCard()
                 Spacer(Modifier.height(20.dp))
             }
 
@@ -422,7 +427,7 @@ private fun LockedPromptCard(lock: PromptLock) {
                 Spacer(Modifier.height(4.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "+${lock.adFreeMinutes} min ad-free · ",
+                        "Free · short video · ",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -499,6 +504,49 @@ private fun EditMyVideoCard(onClick: () -> Unit) {
             Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text("Edit my video like this", fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Teaser for AI video editing until [EditorFeature.RELEASED]. */
+@Composable
+private fun EditComingSoonCard() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .border(1.dp, Accent.copy(alpha = 0.35f), RoundedCornerShape(20.dp))
+            .background(Brush.linearGradient(listOf(Accent.copy(alpha = 0.10f), Color(0xFF8B5CF6).copy(alpha = 0.10f))))
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier.size(40.dp).clip(CircleShape).background(Accent.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Rounded.Lock, contentDescription = null, tint = Accent, modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("AI edit my video", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "SOON",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Accent,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Accent.copy(alpha = 0.15f))
+                        .padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+            Text(
+                "Send your own clip and Helios AI edits it like this one. Coming in the next update.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

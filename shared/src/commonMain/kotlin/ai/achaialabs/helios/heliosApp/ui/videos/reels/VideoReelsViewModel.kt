@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.ui.videos.reels
 
+import ai.achaialabs.helios.heliosApp.editor.EditorFeature
 import ai.achaialabs.helios.heliosApp.ad.AdManager
 import ai.achaialabs.helios.heliosApp.ad.NativeAdState
 import ai.achaialabs.helios.heliosApp.ad.RewardedAdState
@@ -203,7 +204,8 @@ class VideoReelsViewModel(
      */
     fun revealGuide(promptId: String) {
         val state = _uiState.value
-        if (state.isPro || state.isAdFreeActive) {
+        // Videos: one ad per new video prompt. The ad-free timer doesn't skip it (Pro does).
+        if (state.isPro) {
             unlock(promptId)
             return
         }
@@ -217,7 +219,10 @@ class VideoReelsViewModel(
             }
 
             // Ad is loading or already on screen: the gate shows a spinner / ignores taps.
-            RewardedAdState.Loading, RewardedAdState.Showing, RewardedAdState.Idle -> Unit
+            RewardedAdState.Loading, RewardedAdState.Showing -> Unit
+
+            // Nothing loaded yet: start loading so the button shows a spinner, not a dead tap.
+            RewardedAdState.Idle -> adManager.preloadRewardedAd()
 
             // No ad available: don't punish the user, open it and try loading an ad again.
             is RewardedAdState.Error -> {
@@ -229,7 +234,7 @@ class VideoReelsViewModel(
 
     /** One batch request per new page of videos; failures just hide the button. */
     private fun checkEditable(videos: List<Prompt>) {
-        if (!editorRepository.isEnabled || !editJobScheduler.isSupported) return
+        if (!EditorFeature.RELEASED || !editorRepository.isEnabled || !editJobScheduler.isSupported) return
         val fresh = videos.map { it.id }.filter { it !in checkedEditIds }
         if (fresh.isEmpty()) return
         checkedEditIds += fresh

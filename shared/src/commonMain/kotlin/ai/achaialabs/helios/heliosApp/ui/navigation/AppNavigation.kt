@@ -23,6 +23,7 @@ import ai.achaialabs.helios.heliosApp.ui.videos.reels.VideoReelsScreen
 import org.koin.compose.koinInject
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import ai.achaialabs.helios.heliosApp.editor.EditorFeature
 import ai.achaialabs.helios.heliosApp.ui.videos.myedits.MyEditsScreen
 import ai.achaialabs.helios.heliosApp.editor.EditorNavigation
 import ai.achaialabs.helios.heliosApp.domain.repository.EditorRepository
@@ -194,7 +195,7 @@ fun AppNavigation(
                         onLovedClick = {
                             chromeState.navigateTo(Favourite)
                         },
-                        onMyEditsClick = if (editorRepository.isEnabled) {
+                        onMyEditsClick = if (EditorFeature.RELEASED && editorRepository.isEnabled) {
                             { chromeState.navigateTo(MyEdits) }
                         } else null,
                     )

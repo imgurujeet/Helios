@@ -21,7 +21,7 @@ import androidx.room.TypeConverters
 
 @Database(
     entities = [PromptEntity::class, HomeFeedEntity::class, HomeHeroEntity::class, UserEntity::class, CategoryEntity::class, ToolEntity::class],
-    version = 15
+    version = 16
 )
 
 @TypeConverters(HomeFeedTypeConverter::class)

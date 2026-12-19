@@ -23,6 +23,7 @@ androidApp/google-services.json
 
 # Private backend/feature notes
 docs/VIDEO_PROMPTS_*.md
+docs/PROMPT_SETS_*.md
 
 # Personal AI backend notes (private)
 docs/PERSONAL_AI_*.md

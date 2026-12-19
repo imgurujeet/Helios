@@ -21,6 +21,8 @@ data class Prompt(
     val recommendedTools: Tool ?= null,
     /** Only filled for video prompts that have a guide on the backend. */
     val videoGuide: VideoGuide? = null,
+    /** Carousel slides or design variants shown together on this prompt. */
+    val promptSet: PromptSet? = null,
 )
 
 data class Tool(
