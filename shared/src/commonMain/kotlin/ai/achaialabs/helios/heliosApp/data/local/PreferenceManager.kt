@@ -76,7 +76,7 @@ class AppPreference(
         dataStore.data.map { preferences ->
             NavigationStyle.valueOf(
                 preferences[navigationStyleKey]
-                    ?: NavigationStyle.MATERIAL.name
+                    ?: NavigationStyle.FLOATING.name
             )
         }
 
