@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.ui.explore
 
+import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
 import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Icon
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -140,7 +141,7 @@ fun ExploreScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues),
-                contentPadding = PaddingValues(top = 24.dp, bottom = 100.dp) // Bottom padding for navbar
+                contentPadding = PaddingValues(top = 24.dp, bottom = LocalAdaptiveInfo.current.bottomBarPadding) // Bottom padding for navbar
             ) {
 
                 items(

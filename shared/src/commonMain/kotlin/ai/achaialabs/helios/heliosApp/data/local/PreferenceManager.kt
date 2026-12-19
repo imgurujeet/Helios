@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.core.DataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
@@ -19,6 +21,9 @@ class AppPreference(
 ) {
     // Grab the platform-specific DataStore from the provider
     private val dataStore = dataStoreProvider.getDataStore()
+
+    /** The one DataStore for helios_prefs; share it (a second instance on the file crashes). */
+    val store: DataStore<Preferences> get() = dataStore
 
     private val themeKey = booleanPreferencesKey("is_dark_theme")
     private val navigationStyleKey =
@@ -71,7 +76,7 @@ class AppPreference(
         dataStore.data.map { preferences ->
             NavigationStyle.valueOf(
                 preferences[navigationStyleKey]
-                    ?: NavigationStyle.MATERIAL.name
+                    ?: NavigationStyle.FLOATING.name
             )
         }
 

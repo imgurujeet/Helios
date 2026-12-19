@@ -10,6 +10,9 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -167,6 +170,8 @@ fun PromptContentCard(
             // PROMPT BODY WITH FADE
             // =========================
             Box(modifier = Modifier.fillMaxWidth()) {
+                // Expanded long prompts scroll inside a fixed-height box, so the page
+                // stays short and Copy is always close by.
                 Text(
                     text = prompt,
                     style = MaterialTheme.typography.bodyLarge.copy(
@@ -174,8 +179,9 @@ fun PromptContentCard(
                     ),
                     color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.92f),
                     maxLines = if (expanded) Int.MAX_VALUE else 4,
-                    // Kept clip for clean cut-off, but ellipsis works too depending on preference
-                    overflow = TextOverflow.Clip
+                    overflow = TextOverflow.Clip,
+                    modifier = if (expanded) Modifier.fillMaxWidth().heightIn(max = 340.dp).verticalScroll(rememberScrollState())
+                    else Modifier
                 )
 
                 // Gradient fade effect when collapsed
@@ -195,6 +201,41 @@ fun PromptContentCard(
                                 )
                             )
                     )
+                }
+            }
+
+            if (expanded) {
+                Spacer(modifier = Modifier.height(14.dp))
+                // Direct copy at the bottom of the prompt.
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = CosmicAccent,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            clipboardManager.setText(AnnotatedString(prompt))
+                            copied = true
+                        }
+                ) {
+                    Row(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = if (copied) Icons.Default.Check else Icons.Default.ContentCopy,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(
+                            text = if (copied) "Copied" else "Copy prompt",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
                 }
             }
 

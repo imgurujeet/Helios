@@ -1,5 +1,10 @@
 package ai.achaialabs.helios.heliosApp.ui.profile
 
+import androidx.compose.material.icons.rounded.Lock
+import ai.achaialabs.helios.heliosApp.editor.EditorFeature
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
 import ai.achaialabs.helios.heliosApp.app.MainViewModel
 import ai.achaialabs.helios.heliosApp.firebase.fcm.PushNotificationService
 import ai.achaialabs.helios.heliosApp.ui.components.LicensesScreen
@@ -106,7 +111,8 @@ fun ProfileScreen(
     onUpgradeClick: () -> Unit,
     onLogout: () -> Unit,
     onRequestNotificationPermission: (() -> Unit)? = null,
-    onLovedClick: () -> Unit = {}
+    onLovedClick: () -> Unit = {},
+    onMyEditsClick: (() -> Unit)? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var activeDialog by remember { mutableStateOf(ProfileDialogType.NONE) }
@@ -253,6 +259,7 @@ fun ProfileScreen(
 
             },
             onLovedClick = onLovedClick,
+            onMyEditsClick = onMyEditsClick,
             onRateClick = {
                 //mainViewModel.launchReview()
                 uriHandler.openUri("https://play.google.com/store/apps/details?id=ai.achaialabs.helios")
@@ -299,6 +306,7 @@ fun ProfileScreenContent(
     onRequestPromptClick: () -> Unit,
     onVideoGalaxyClick: () -> Unit,
     onLovedClick: () -> Unit,
+    onMyEditsClick: (() -> Unit)? = null,
     onRateClick: () -> Unit,
     onHelpClick: () -> Unit,
     onTermsClick: () -> Unit,
@@ -315,6 +323,9 @@ fun ProfileScreenContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            // Wide screens: keep the settings list a readable width, centred.
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .widthIn(max = LocalAdaptiveInfo.current.maxContentWidth)
             .verticalScroll(scrollState)
             .padding(padding)
             .padding(horizontal = 18.dp),
@@ -352,6 +363,24 @@ fun ProfileScreenContent(
                 onLovedClick()
             }
         )
+
+        if (!EditorFeature.RELEASED) {
+            SettingsItem(
+                icon = Icons.Rounded.Lock,
+                title = "My AI video edits",
+                subtitle = "Edit your clips in any video's style. Coming in the next update.",
+                badge = "SOON",
+                enabled = false,
+                onClick = {}
+            )
+        } else if (onMyEditsClick != null) {
+            SettingsItem(
+                icon = Icons.Rounded.AutoAwesome,
+                title = "My AI video edits",
+                subtitle = "Your clips in a video's style: watch, save, share",
+                onClick = onMyEditsClick
+            )
+        }
 
         Spacer(modifier = Modifier.height(22.dp))
 
@@ -490,7 +519,7 @@ fun ProfileScreenContent(
 
 
 
-        Spacer(modifier = Modifier.height(85.dp))
+        Spacer(modifier = Modifier.height(LocalAdaptiveInfo.current.bottomBarPadding))
     }
 
 

@@ -46,9 +46,15 @@ buildkonfig {
             localProperties.getProperty("GOOGLE_CLIENT_ID") ?: ""
         )
 
+        // Offline Personal AI model (Gemma). Not a secret: a public download URL.
+        // Blank = <SUPABASE_URL>/storage/v1/object/public/models/gemma3-1b-it-int4.litertlm
+        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "GEMMA_MODEL_URL", localProperties.getProperty("GEMMA_MODEL_URL") ?: "")
         buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "ADMOB_APP_ID", localProperties.getProperty("ADMOB_APP_ID") ?: "")
         buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "REWARDED_AD_UNIT_ID", localProperties.getProperty("REWARDED_AD_UNIT_ID") ?: "")
         buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "NATIVE_AD_UNIT_ID", localProperties.getProperty("NATIVE_AD_UNIT_ID") ?: "")
+        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "INTERSTITIAL_AD_UNIT_ID", localProperties.getProperty("INTERSTITIAL_AD_UNIT_ID") ?: "")
+        // AI video editor REST API base, e.g. http://127.0.0.1:8000 (blank = feature hidden)
+        buildConfigField(com.codingfeline.buildkonfig.compiler.FieldSpec.Type.STRING, "EDITOR_API_URL", localProperties.getProperty("EDITOR_API_URL") ?: "")
 
     }
 
@@ -98,6 +104,7 @@ kotlin {
             implementation(libs.androidx.media3.exoplayer)
             implementation(libs.androidx.media3.ui)
             implementation(libs.androidx.media3.common)
+            implementation(libs.androidx.work.runtime.ktx)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.okhttp)
             implementation(libs.coil.video)
@@ -112,6 +119,7 @@ kotlin {
 
         }
         commonMain.dependencies {
+            api(projects.personalAi)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

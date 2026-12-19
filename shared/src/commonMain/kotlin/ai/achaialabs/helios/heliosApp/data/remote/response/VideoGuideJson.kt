@@ -1,5 +1,6 @@
 package ai.achaialabs.helios.heliosApp.data.remote.response
 
+import ai.achaialabs.helios.heliosApp.domain.model.GuideMode
 import ai.achaialabs.helios.heliosApp.domain.model.GuideStep
 import ai.achaialabs.helios.heliosApp.domain.model.GuideTool
 import ai.achaialabs.helios.heliosApp.domain.model.VideoGuide
@@ -15,6 +16,7 @@ import kotlinx.serialization.json.JsonNull
  */
 @Serializable
 internal data class VideoGuideJson(
+    val mode: String? = null,
     val summary: String? = null,
     val difficulty: String? = null,
     @SerialName("estimated_minutes") val estimatedMinutes: Int? = null,
@@ -37,7 +39,8 @@ internal data class GuideToolJson(
 internal data class GuideStepJson(
     val title: String = "",
     val description: String = "",
-    @SerialName("tool_id") val toolId: String? = null
+    @SerialName("tool_id") val toolId: String? = null,
+    val prompt: String? = null
 )
 
 private val guideJson = Json {
@@ -56,6 +59,7 @@ internal fun parseVideoGuide(raw: String?): VideoGuide? {
     val json = runCatching { guideJson.decodeFromString<VideoGuideJson>(raw) }.getOrNull() ?: return null
 
     val guide = VideoGuide(
+        mode = if (json.mode.equals("prompt", ignoreCase = true)) GuideMode.PROMPT else GuideMode.STEPS,
         summary = json.summary?.takeIf { it.isNotBlank() },
         difficulty = json.difficulty?.takeIf { it.isNotBlank() },
         estimatedMinutes = json.estimatedMinutes?.takeIf { it > 0 },
@@ -65,12 +69,19 @@ internal fun parseVideoGuide(raw: String?): VideoGuide? {
             .filter { it.name.isNotBlank() || !it.toolId.isNullOrBlank() }
             .map { GuideTool(it.toolId?.takeIf { id -> id.isNotBlank() }, it.name, it.reason, it.url) },
         steps = json.steps
-            .filter { it.title.isNotBlank() || it.description.isNotBlank() }
-            .map { GuideStep(it.title, it.description, it.toolId?.takeIf { id -> id.isNotBlank() }) },
+            .filter { it.title.isNotBlank() || it.description.isNotBlank() || !it.prompt.isNullOrBlank() }
+            .map {
+                GuideStep(
+                    title = it.title,
+                    description = it.description,
+                    toolId = it.toolId?.takeIf { id -> id.isNotBlank() },
+                    prompt = it.prompt?.trim()?.takeIf { p -> p.isNotEmpty() }
+                )
+            },
         tips = json.tips.filter { it.isNotBlank() }
     )
 
-    val isEmpty = guide.summary == null && guide.steps.isEmpty() &&
+    val isEmpty = guide.mode == GuideMode.STEPS && guide.summary == null && guide.steps.isEmpty() &&
         guide.tools.isEmpty() && guide.tips.isEmpty() && guide.bestToolId == null
     return guide.takeUnless { isEmpty }
 }

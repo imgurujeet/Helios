@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,6 +33,10 @@ fun SettingsItem(
     icon: ImageVector,
     title: String,
     subtitle: String,
+    /** Small pill after the title, e.g. "SOON". */
+    badge: String? = null,
+    /** False: dimmed and not clickable (a locked, upcoming feature). */
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
 
@@ -39,9 +44,10 @@ fun SettingsItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
-            .clickable {
+            .clickable(enabled = enabled) {
                 onClick()
             }
+            .alpha(if (enabled) 1f else 0.6f)
             .padding(vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -67,13 +73,27 @@ fun SettingsItem(
             modifier = Modifier.weight(1f)
         ) {
 
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = MaterialTheme.colorScheme.onBackground
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                badge?.let {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color(0xFFF59E0B),
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Color(0xFFF59E0B).copy(alpha = 0.15f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(2.dp))
 

@@ -2,6 +2,7 @@
 
 package ai.achaialabs.helios.heliosApp.ui.viewall
 
+import ai.achaialabs.helios.heliosApp.ui.adaptive.adaptiveGridCells
 import ai.achaialabs.helios.heliosApp.ui.model.FeedMediaUi
 import ai.achaialabs.helios.heliosApp.ad.NativeAdCard
 import ai.achaialabs.helios.heliosApp.ad.NativeAdState
@@ -132,7 +133,7 @@ fun ViewAllScreen(
             )
         }
         LazyVerticalStaggeredGrid(
-            columns = StaggeredGridCells.Fixed(2),
+            columns = adaptiveGridCells(),
             state = gridState,
             modifier = Modifier.padding(padding),
             contentPadding = PaddingValues(10.dp),

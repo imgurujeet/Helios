@@ -145,3 +145,8 @@
 ############################################
 
 -dontwarn java.lang.management.**
+############################################
+# LiteRT-LM (offline Gemma model): JNI calls back into these classes
+############################################
+-keep class com.google.ai.edge.litertlm.** { *; }
+-dontwarn com.google.ai.edge.litertlm.**

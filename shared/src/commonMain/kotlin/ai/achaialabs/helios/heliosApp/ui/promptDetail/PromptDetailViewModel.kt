@@ -33,6 +33,8 @@ import kotlinx.coroutines.launch
 
 
 data class PromptDetailUiState(
+    /** First name of the signed-in user, for a friendlier Personalise button. */
+    val userFirstName: String? = null,
 
     // Whole screen state
     val isLoading: Boolean = false,
@@ -100,7 +102,9 @@ class PromptDetailViewModel(
         // STEP 3: Observe user state
         getCurrentUserUseCase()
             .onEach { user ->
-                _uiState.update { it.copy(isProUser = user?.isPro ?: false,
+                _uiState.update { it.copy(
+                    userFirstName = user?.name?.trim()?.substringBefore(' ')?.takeIf { n -> n.isNotBlank() },
+                    isProUser = user?.isPro ?: false,
                     showAds = !(user?.isPro ?: false)) }
             }
             .launchIn(viewModelScope)

@@ -19,4 +19,11 @@ val MIGRATION_14_15 = object : Migration(14, 15) {
     }
 }
 
-val ALL_MIGRATIONS = arrayOf(MIGRATION_14_15)
+/** 15 -> 16: carousel slides / design variants (`prompt_set` JSON). */
+val MIGRATION_15_16 = object : Migration(15, 16) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE `prompts` ADD COLUMN `promptSet` TEXT")
+    }
+}
+
+val ALL_MIGRATIONS = arrayOf(MIGRATION_14_15, MIGRATION_15_16)

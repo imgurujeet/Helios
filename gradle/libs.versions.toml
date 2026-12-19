@@ -33,6 +33,7 @@ pagingCommonVersion = "3.5.3"
 playServicesAds = "25.5.0"
 room = "2.8.5"
 kotlinxDatetime = "0.8.0"
+workRuntime = "2.10.1"
 sqlite = "2.7.1"
 compottie = "2.4.0"
 supabase = "3.9.0"
@@ -45,10 +46,15 @@ firebaseBom = "35.3.0"
 googleFirebaseCrashlytics = "3.0.8"
 play-app-update = "2.1.0"
 play-review = "2.0.2"
+mlkitGenaiPrompt = "1.0.0"
+playServicesAuth = "21.4.0"
+mlkitTextRecognition = "19.0.1"
+litertlm = "0.21.0"
 
 
 
 [libraries]
+litertlm-android = { module = "com.google.ai.edge.litertlm:litertlm-android", version.ref = "litertlm" }
 androidx-datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastorePreferencesCore" }
 androidx-paging-common = { module = "androidx.paging:paging-common", version.ref = "pagingCommonVersion" }
 coil-kt-coil-svg = { module = "io.coil-kt.coil3:coil-svg", version.ref = "coilNetworkKtor3" }
@@ -66,6 +72,7 @@ supabase-postgrest = { module = "io.github.jan-tennert.supabase:postgrest-kt", v
 supabase-auth = { module = "io.github.jan-tennert.supabase:auth-kt", version.ref = "supabase" }
 supabase-compose-auth = { module = "io.github.jan-tennert.supabase:compose-auth", version.ref = "supabase" }
 supabase-storage = { module = "io.github.jan-tennert.supabase:storage-kt", version.ref = "supabase" }
+androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntime" }
 androidx-media3-common = { module = "androidx.media3:media3-common", version.ref = "media3Exoplayer" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3Exoplayer" }
 androidx-media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3Exoplayer" }
@@ -120,6 +127,11 @@ play-review = { module = "com.google.android.play:review", version.ref = "play-r
 play-review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "play-review" }
 play-app-update = { module = "com.google.android.play:app-update", version.ref = "play-app-update" }
 play-app-update-ktx = { module = "com.google.android.play:app-update-ktx", version.ref = "play-app-update" }
+
+# Personal AI
+mlkit-genai-prompt = { module = "com.google.mlkit:genai-prompt", version.ref = "mlkitGenaiPrompt" }
+play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
+mlkit-text-recognition = { module = "com.google.android.gms:play-services-mlkit-text-recognition", version.ref = "mlkitTextRecognition" }
 
 #revenuecat
 revenuecat-core = { module = "com.revenuecat.purchases:purchases-kmp-core", version.ref = "revenuecat-kmp" }

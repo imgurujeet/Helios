@@ -66,7 +66,7 @@ class MainViewModel(
     val navigationStyle = appPreference.navigationStyleFlow.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
-        initialValue = NavigationStyle.MATERIAL
+        initialValue = NavigationStyle.FLOATING
     )
     val adFreeUntil = adFreeAccessManager.adFreeUntil.stateIn(
         scope = viewModelScope,

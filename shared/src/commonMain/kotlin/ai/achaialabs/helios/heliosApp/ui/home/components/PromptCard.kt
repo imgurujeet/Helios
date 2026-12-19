@@ -1,5 +1,14 @@
 package ai.achaialabs.helios.heliosApp.ui.home.components
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.ViewCarousel
+import androidx.compose.material.icons.Icons
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import ai.achaialabs.helios.heliosApp.ui.media.MediaRenderer
 import ai.achaialabs.helios.heliosApp.ui.model.FeedMediaUi
 import ai.achaialabs.helios.heliosApp.ui.model.PromptUi
@@ -113,6 +122,33 @@ fun PromptCard(
                         )
                     )
             )
+
+            // Set: how many related prompts are inside.
+            if (prompt.setSize > 1) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(Color.Black.copy(alpha = 0.55f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.ViewCarousel,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        "${prompt.setSize}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
+            }
 
             DoubleTapHeart(
                 trigger = heartTrigger,

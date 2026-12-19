@@ -1,5 +1,7 @@
 package ai.achaialabs.helios.heliosApp.ui.videos
 
+import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
+import ai.achaialabs.helios.heliosApp.ui.adaptive.adaptiveGridCells
 import ai.achaialabs.helios.heliosApp.ad.NativeAdCard
 import ai.achaialabs.helios.heliosApp.ad.NativeAdState
 import ai.achaialabs.helios.heliosApp.firebase.analytics.AnalyticsService
@@ -152,10 +154,10 @@ fun VideosScreen(
                     EmptyVideos(isOffline = uiState.isOffline)
                 } else {
                     LazyVerticalStaggeredGrid(
-                        columns = StaggeredGridCells.Fixed(2),
+                        columns = adaptiveGridCells(),
                         state = gridState,
                         modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 100.dp),
+                        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = LocalAdaptiveInfo.current.bottomBarPadding),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalItemSpacing = 8.dp
                     ) {

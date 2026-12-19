@@ -6,6 +6,10 @@ import android.Manifest
 import android.content.Context
 import android.util.Log
 import androidx.annotation.RequiresPermission
+import com.google.android.gms.ads.AdError
+import com.google.android.gms.ads.FullScreenContentCallback
+import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -152,9 +156,57 @@ class AndroidAdManager(
     }
 
 
+    // --- Interstitial (video) -------------------------------------------------
+
+    private var interstitialAd: InterstitialAd? = null
+    private var interstitialLoading = false
+
+    override fun preloadInterstitialAd() {
+        val unitId = BuildKonfig.INTERSTITIAL_AD_UNIT_ID
+        if (unitId.isBlank() || interstitialAd != null || interstitialLoading) return
+        interstitialLoading = true
+        InterstitialAd.load(
+            context,
+            unitId,
+            AdRequest.Builder().build(),
+            object : InterstitialAdLoadCallback() {
+                override fun onAdLoaded(ad: InterstitialAd) {
+                    interstitialLoading = false
+                    interstitialAd = ad
+                }
+
+                override fun onAdFailedToLoad(error: LoadAdError) {
+                    interstitialLoading = false
+                    interstitialAd = null
+                    Log.w("AdManager", "Interstitial failed to load: ${error.message}")
+                }
+            }
+        )
+    }
+
+    override fun showInterstitialAd(onDismissed: () -> Unit): Boolean {
+        val activity = ActivityProvider.currentActivity ?: return false
+        val ad = interstitialAd ?: run { preloadInterstitialAd(); return false }
+        interstitialAd = null
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                onDismissed()
+                preloadInterstitialAd()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                onDismissed()
+                preloadInterstitialAd()
+            }
+        }
+        ad.show(activity)
+        return true
+    }
+
     override fun clear() {
 
         rewardedAd = null
+        interstitialAd = null
 
         nativeAd?.destroy()
         nativeAd = null

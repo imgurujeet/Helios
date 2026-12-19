@@ -1,10 +1,15 @@
 package ai.achaialabs.helios.heliosApp.ui.videos.reels
 
+import ai.achaialabs.helios.heliosApp.editor.EditorFeature
 import ai.achaialabs.helios.heliosApp.ad.AdManager
 import ai.achaialabs.helios.heliosApp.ad.NativeAdState
 import ai.achaialabs.helios.heliosApp.ad.RewardedAdState
+import ai.achaialabs.helios.heliosApp.domain.model.EditStyleHint
+import ai.achaialabs.helios.heliosApp.domain.model.FeedMedia
 import ai.achaialabs.helios.heliosApp.domain.model.Prompt
 import ai.achaialabs.helios.heliosApp.domain.model.Tool
+import ai.achaialabs.helios.heliosApp.domain.repository.EditorRepository
+import ai.achaialabs.helios.heliosApp.editor.EditJobScheduler
 import ai.achaialabs.helios.heliosApp.domain.service.AdFreeAccessManager
 import ai.achaialabs.helios.heliosApp.domain.usecase.GetPremiumStatusUseCase
 import ai.achaialabs.helios.heliosApp.domain.usecase.ObserveToolsUseCase
@@ -42,7 +47,12 @@ data class VideoReelsUiState(
     val showAds: Boolean = true,
     val nativeAdState: NativeAdState = NativeAdState.Idle,
     val isPaginating: Boolean = false,
+    /** Videos whose style can be applied to the user's own clip (AI video editor). */
+    val editableIds: Set<String> = emptySet(),
 )
+
+/** Who may use "Create with this style": the same rule as the Instructions guide. */
+enum class EditAccess { Allowed, NeedsUnlock, NeedsPro }
 
 class VideoReelsViewModel(
     observeVideoPrompts: ObserveVideoPromptsUseCase,
@@ -57,7 +67,12 @@ class VideoReelsViewModel(
     private val adFreeAccessManager: AdFreeAccessManager,
     remoteConfigService: RemoteConfigService,
     private val analytics: AnalyticsService,
+    private val editorRepository: EditorRepository,
+    private val editJobScheduler: EditJobScheduler,
 ) : ViewModel() {
+
+    /** Ids already sent to the editor's availability check (the repository caches answers). */
+    private val checkedEditIds = mutableSetOf<String>()
 
     private val _uiState = MutableStateFlow(
         VideoReelsUiState(adFreeMinutes = remoteConfigService.getRewardedAdFreeMinutes())
@@ -95,6 +110,7 @@ class VideoReelsViewModel(
                         initialIndex = state.initialIndex ?: resolveStartIndex(videos)
                     )
                 }
+                checkEditable(videos)
             }
             .launchIn(viewModelScope)
 
@@ -188,7 +204,8 @@ class VideoReelsViewModel(
      */
     fun revealGuide(promptId: String) {
         val state = _uiState.value
-        if (state.isPro || state.isAdFreeActive) {
+        // Videos: one ad per new video prompt. The ad-free timer doesn't skip it (Pro does).
+        if (state.isPro) {
             unlock(promptId)
             return
         }
@@ -202,7 +219,10 @@ class VideoReelsViewModel(
             }
 
             // Ad is loading or already on screen: the gate shows a spinner / ignores taps.
-            RewardedAdState.Loading, RewardedAdState.Showing, RewardedAdState.Idle -> Unit
+            RewardedAdState.Loading, RewardedAdState.Showing -> Unit
+
+            // Nothing loaded yet: start loading so the button shows a spinner, not a dead tap.
+            RewardedAdState.Idle -> adManager.preloadRewardedAd()
 
             // No ad available: don't punish the user, open it and try loading an ad again.
             is RewardedAdState.Error -> {
@@ -210,6 +230,62 @@ class VideoReelsViewModel(
                 adManager.preloadRewardedAd()
             }
         }
+    }
+
+    /** One batch request per new page of videos; failures just hide the button. */
+    private fun checkEditable(videos: List<Prompt>) {
+        if (!EditorFeature.RELEASED || !editorRepository.isEnabled || !editJobScheduler.isSupported) return
+        val fresh = videos.map { it.id }.filter { it !in checkedEditIds }
+        if (fresh.isEmpty()) return
+        checkedEditIds += fresh
+        viewModelScope.launch {
+            val available = editorRepository.availablePromptIds(fresh)
+            if (available.isNotEmpty()) _uiState.update { it.copy(editableIds = it.editableIds + available) }
+            // Not signed in yet (or offline): let a later page try these again.
+            if (available.isEmpty()) checkedEditIds -= fresh.toSet()
+        }
+    }
+
+    /**
+     * The single lock rule for AI editing. Open to every user for now (the editor's
+     * daily quota still applies). To gate it again, return NeedsPro / NeedsUnlock here.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun editAccess(prompt: Prompt): EditAccess = EditAccess.Allowed
+
+    /** What the editor needs to copy this reel's style when no admin style is linked. */
+    fun styleHint(prompt: Prompt): EditStyleHint {
+        val guide = prompt.videoGuide
+        val notes = buildString {
+            fun add(label: String?, text: String?) {
+                val t = text?.trim().orEmpty()
+                if (t.isEmpty()) return
+                if (isNotEmpty()) append("\n\n")
+                if (label != null) append(label).append(": ")
+                append(t)
+            }
+            add(null, guide?.summary)
+            add(null, prompt.content.description)
+            add("What the reel shows", prompt.content.promptText)
+            guide?.tips?.takeIf { it.isNotEmpty() }?.let { add("Tips", it.joinToString("; ")) }
+            guide?.steps?.takeIf { it.isNotEmpty() }?.let { steps ->
+                add("Steps", steps.joinToString("; ") { step ->
+                    buildString {
+                        append(step.title).append(": ").append(step.description)
+                        step.prompt?.let { append(" (prompt: ").append(it).append(')') }
+                    }
+                })
+            }
+        }.take(EditStyleHint.MAX_NOTES)
+        return EditStyleHint(
+            title = prompt.content.title,
+            notes = notes.ifBlank { null },
+            referenceUrl = (prompt.media as? FeedMedia.Video)?.videoUrl
+        )
+    }
+
+    fun onCreateWithStyle(promptId: String) {
+        analytics.logEvent("video_edit_opened", mapOf("prompt_id" to promptId))
     }
 
     private fun unlock(promptId: String) {

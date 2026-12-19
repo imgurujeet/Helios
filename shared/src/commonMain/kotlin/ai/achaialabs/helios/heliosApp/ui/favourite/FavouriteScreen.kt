@@ -2,6 +2,7 @@
 
 package ai.achaialabs.helios.heliosApp.ui.favourite
 
+import ai.achaialabs.helios.heliosApp.ui.adaptive.adaptiveGridCells
 import ai.achaialabs.helios.heliosApp.ui.home.components.PromptCard
 import ai.achaialabs.helios.heliosApp.ui.mapper.toUi
 import ai.achaialabs.helios.heliosApp.ui.navigation.ChromeState
@@ -95,7 +96,7 @@ fun FavouriteScreen(
             }
         } else {
             LazyVerticalStaggeredGrid(
-                columns = StaggeredGridCells.Fixed(2),
+                columns = adaptiveGridCells(),
                 state = gridState,
                 modifier = Modifier.padding(padding),
                 contentPadding = PaddingValues(10.dp),

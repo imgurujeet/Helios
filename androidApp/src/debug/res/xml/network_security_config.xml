@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: allow plain HTTP so the app can reach the local AI video editor
+     (http://127.0.0.1:8000 through `adb reverse tcp:8000 tcp:8000`). Kept as a base-config:
+     a <domain-config> would break HTTPS with Ktor's CIO engine (see the main file). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS only. No <domain-config> here: with per-domain configs Android requires the
+     hostname-aware certificate check, which Ktor's CIO engine doesn't use, and every HTTPS
+     call (Supabase sign-in included) fails. Debug builds override this file in src/debug. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

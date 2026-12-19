@@ -63,5 +63,9 @@ data class PromptApiResponse(
 
     /** Step-by-step guide for video prompts (jsonb). Optional: older rows/backends omit it. */
     @SerialName("video_guide")
-    val videoGuide: JsonElement? = null
+    val videoGuide: JsonElement? = null,
+
+    /** Carousel slides / design variants (jsonb). Optional: older rows/backends omit it. */
+    @SerialName("prompt_set")
+    val promptSet: JsonElement? = null
 )

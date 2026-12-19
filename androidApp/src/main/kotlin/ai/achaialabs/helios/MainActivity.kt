@@ -14,6 +14,8 @@ import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import ai.achaialabs.helios.heliosApp.editor.EditJobWorker
+import ai.achaialabs.helios.heliosApp.editor.EditorNavigation
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -75,6 +77,7 @@ class MainActivity : ComponentActivity() {
         appContext = applicationContext
 
         NotificationChannels.create(this)
+        handleEditorIntent(intent)
 
         setContent {
 
@@ -87,6 +90,19 @@ class MainActivity : ComponentActivity() {
                     requestNotificationPermission()
                 }
             )
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        handleEditorIntent(intent)
+    }
+
+    /** "Your video is ready" notification -> My edits. */
+    private fun handleEditorIntent(intent: android.content.Intent?) {
+        if (intent?.getStringExtra(EditJobWorker.EXTRA_OPEN) == EditJobWorker.OPEN_MY_EDITS) {
+            intent.removeExtra(EditJobWorker.EXTRA_OPEN)
+            EditorNavigation.requestMyEdits()
         }
     }
 

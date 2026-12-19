@@ -1,5 +1,7 @@
 package ai.achaialabs.helios.heliosApp.ui.home.components
 
+import ai.achaialabs.helios.heliosApp.ui.adaptive.LocalAdaptiveInfo
+import ai.achaialabs.helios.heliosApp.ui.adaptive.adaptiveGridCells
 import ai.achaialabs.helios.heliosApp.ad.NativeAdCard
 import ai.achaialabs.helios.heliosApp.ad.NativeAdState
 import ai.achaialabs.helios.heliosApp.domain.filter.PromptFilter
@@ -143,13 +145,13 @@ fun HomeScreenContent(
     val seenPromptIds = remember { mutableSetOf<String>() }
 
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Fixed(2),
+        columns = adaptiveGridCells(),
         state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
             start = 12.dp,
             end = 12.dp,
-            bottom = 100.dp
+            bottom = LocalAdaptiveInfo.current.bottomBarPadding
         ),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalItemSpacing = 8.dp

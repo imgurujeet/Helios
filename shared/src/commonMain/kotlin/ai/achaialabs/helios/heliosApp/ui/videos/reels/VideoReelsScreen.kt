@@ -72,6 +72,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import ai.achaialabs.helios.heliosApp.ui.videos.create.CreateVideoSheet
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
@@ -112,6 +120,7 @@ fun VideoReelsScreen(
     startPromptId: String,
     onBackClick: () -> Unit,
     onSubscribeClick: () -> Unit,
+    onOpenMyEdits: () -> Unit = {},
     viewModel: VideoReelsViewModel = koinViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -141,7 +150,8 @@ fun VideoReelsScreen(
                 uiState = uiState,
                 startVideoIndex = startIndex,
                 viewModel = viewModel,
-                onSubscribeClick = onSubscribeClick
+                onSubscribeClick = onSubscribeClick,
+                onOpenMyEdits = onOpenMyEdits
             )
         }
 
@@ -162,7 +172,8 @@ private fun ReelsPager(
     uiState: VideoReelsUiState,
     startVideoIndex: Int,
     viewModel: VideoReelsViewModel,
-    onSubscribeClick: () -> Unit
+    onSubscribeClick: () -> Unit,
+    onOpenMyEdits: () -> Unit
 ) {
     val adsOn = uiState.showAds && uiState.nativeAdState is NativeAdState.Loaded
     val pages = remember(uiState.videos, adsOn) {
@@ -181,6 +192,21 @@ private fun ReelsPager(
     val pagerState = rememberPagerState(initialPage = initialPage) { pages.size }
 
     var guideFor by remember { mutableStateOf<Prompt?>(null) }
+    // "Create with this style": the sheet, and a free video waiting for its unlock first.
+    var createFor by remember { mutableStateOf<Prompt?>(null) }
+    var createAfterUnlock by remember { mutableStateOf<String?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+
+    // Once the pending video is unlocked (same unlock as Instructions), go on to the editor.
+    LaunchedEffect(uiState.revealedIds, createAfterUnlock) {
+        val pending = createAfterUnlock ?: return@LaunchedEffect
+        if (pending in uiState.revealedIds) {
+            createAfterUnlock = null
+            guideFor = null
+            createFor = uiState.videos.firstOrNull { it.id == pending }
+        }
+    }
     // One mute switch for the whole session, like Instagram reels.
     var isMuted by rememberSaveable { mutableStateOf(false) }
     val preloader = rememberVideoPreloader()
@@ -205,14 +231,27 @@ private fun ReelsPager(
             is ReelPage.Video -> ReelVideoPage(
                 prompt = page.prompt,
                 isActive = pageIndex == pagerState.settledPage,
-                isSheetOpen = guideFor != null,
+                isSheetOpen = guideFor != null || createFor != null,
                 isMuted = isMuted,
                 onToggleMute = { isMuted = !isMuted },
                 onLike = { viewModel.onLikeClick(page.prompt.id) },
                 onInstructions = {
                     viewModel.onInstructionsOpened(page.prompt.id)
                     guideFor = page.prompt
-                }
+                },
+                onCreateWithStyle = if (page.prompt.id in uiState.editableIds) {
+                    {
+                        viewModel.onCreateWithStyle(page.prompt.id)
+                        when (viewModel.editAccess(page.prompt)) {
+                            EditAccess.Allowed -> createFor = page.prompt
+                            EditAccess.NeedsPro -> onSubscribeClick()
+                            EditAccess.NeedsUnlock -> {
+                                createAfterUnlock = page.prompt.id
+                                guideFor = page.prompt
+                            }
+                        }
+                    }
+                } else null
             )
 
             is ReelPage.Ad -> ReelAdPage()
@@ -242,9 +281,54 @@ private fun ReelsPager(
                 guideFor = null
                 onSubscribeClick()
             },
-            onDismiss = { guideFor = null }
+            onDismiss = {
+                guideFor = null
+                createAfterUnlock = null
+            },
+            onEditMyVideo = if (live.id in uiState.editableIds) {
+                {
+                    viewModel.onCreateWithStyle(live.id)
+                    guideFor = null
+                    when (viewModel.editAccess(live)) {
+                        EditAccess.Allowed -> createFor = live
+                        EditAccess.NeedsPro -> onSubscribeClick()
+                        EditAccess.NeedsUnlock -> {
+                            createAfterUnlock = live.id
+                            guideFor = live
+                        }
+                    }
+                }
+            } else null
         )
     }
+
+    createFor?.let { reel ->
+        CreateVideoSheet(
+            promptId = reel.id,
+            hint = remember(reel) { viewModel.styleHint(reel) },
+            onDismiss = { createFor = null },
+            onOpenMyEdits = {
+                createFor = null
+                onOpenMyEdits()
+            },
+            onStarted = {
+                createFor = null
+                scope.launch {
+                    val result = snackbar.showSnackbar(
+                        message = "Uploading your video. We'll notify you when it's ready.",
+                        actionLabel = "My edits",
+                        duration = SnackbarDuration.Long
+                    )
+                    if (result == SnackbarResult.ActionPerformed) onOpenMyEdits()
+                }
+            }
+        )
+    }
+
+    SnackbarHost(
+        hostState = snackbar,
+        modifier = Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 96.dp),
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -256,7 +340,8 @@ private fun ReelVideoPage(
     isMuted: Boolean,
     onToggleMute: () -> Unit,
     onLike: () -> Unit,
-    onInstructions: () -> Unit
+    onInstructions: () -> Unit,
+    onCreateWithStyle: (() -> Unit)? = null
 ) {
     val media = prompt.media as? FeedMedia.Video
     // Portrait fills the screen; landscape/square is shown whole.
@@ -471,8 +556,8 @@ private fun ReelVideoPage(
             Spacer(Modifier.height(14.dp))
 
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)
             ) {
                 Row(
                     modifier = Modifier
@@ -488,6 +573,23 @@ private fun ReelVideoPage(
                     Icon(Icons.AutoMirrored.Rounded.MenuBook, contentDescription = null, tint = Color.Black, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text("Instructions", color = Color.Black, fontWeight = FontWeight.Bold)
+                }
+                if (onCreateWithStyle != null) {
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .background(Brush.linearGradient(listOf(Accent, Color(0xFFFF6B6B), Color(0xFF8B5CF6))))
+                            .clickable {
+                                Haptics.vibrateClick()
+                                onCreateWithStyle()
+                            }
+                            .padding(horizontal = 18.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text("Create with this style", color = Color.White, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
                 }
             }
 

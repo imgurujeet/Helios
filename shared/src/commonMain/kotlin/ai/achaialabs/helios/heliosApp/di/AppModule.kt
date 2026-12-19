@@ -1,5 +1,11 @@
 package ai.achaialabs.helios.heliosApp.di
 
+import ai.achaialabs.helios.heliosApp.ui.personalai.AiChatAdsViewModel
+import ai.achaialabs.helios.personalai.di.personalAiModule
+import ai.achaialabs.helios.personalai.library.PromptLibrary
+import ai.achaialabs.helios.heliosApp.data.repository.HeliosPromptLibrary
+import ai.achaialabs.helios.personalai.engine.PersonalAiConfig
+import ai.achaialabs.helios.personalai.di.personalAiPlatformModule
 import ai.achaialabs.helios.heliosApp.data.cache.CacheMaintenance
 import ai.achaialabs.helios.heliosApp.domain.usecase.video.LoadMoreVideoPromptsUseCase
 import ai.achaialabs.helios.heliosApp.domain.usecase.video.ObserveVideoPromptsUseCase
@@ -56,15 +62,38 @@ import com.revenuecat.purchases.kmp.Purchases
 import com.revenuecat.purchases.kmp.PurchasesConfiguration
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import ai.achaialabs.helios.heliosApp.data.remote.editor.EditorApi
+import ai.achaialabs.helios.heliosApp.data.remote.editor.createEditorHttpClient
+import ai.achaialabs.helios.heliosApp.data.repository.EditorRepositoryImpl
+import ai.achaialabs.helios.heliosApp.domain.repository.EditorRepository
+import ai.achaialabs.helios.heliosApp.editor.editorPlatformModule
+import ai.achaialabs.helios.heliosApp.ui.videos.create.CreateVideoViewModel
+import ai.achaialabs.helios.heliosApp.ui.videos.myedits.MyEditsViewModel
 import org.koin.plugin.module.dsl.viewModel
 import kotlin.coroutines.EmptyCoroutineContext.get
 
 val appModule = module {
+    // Helios Personal AI feature module (its own DB, engines and screens).
+    includes(personalAiModule, personalAiPlatformModule)
+    single<PromptLibrary> { HeliosPromptLibrary(get(), get()) }
+    single {
+        PersonalAiConfig(
+            // Public Gemma 3 1B (int4) LiteRT-LM file; GEMMA_MODEL_URL in local.properties overrides it.
+            gemmaModelUrl = BuildKonfig.GEMMA_MODEL_URL.ifBlank { PUBLIC_GEMMA_URL }
+        )
+    }
 
 
     // Supabase
     single { createSupabaseClient() }
     single { AppPreference(get()) }
+
+    // AI video editor ("Create with this style"). Blank EDITOR_API_URL hides it.
+    includes(editorPlatformModule)
+    single { EditorApi(createEditorHttpClient(), BuildKonfig.EDITOR_API_URL, get()) }
+    single<EditorRepository> { EditorRepositoryImpl(get(), get<AppPreference>().store) }
+    viewModel { CreateVideoViewModel(get(), get()) }
+    viewModel { MyEditsViewModel(get(), get()) }
     // Database
     single { getDatabaseBuilder() }
     single { getDatabase(get()) }
@@ -278,7 +307,9 @@ val appModule = module {
             adManager = get(),
             adFreeAccessManager = get(),
             remoteConfigService = get(),
-            analytics = get()
+            analytics = get(),
+            editorRepository = get(),
+            editJobScheduler = get()
         )
     }
 
@@ -293,4 +324,10 @@ val appModule = module {
     viewModel {
         FavouriteViewModel(get(), get())
     }
+    viewModel {
+        AiChatAdsViewModel(get(), get(), get())
+    }
 }
+
+private const val PUBLIC_GEMMA_URL =
+    "https://huggingface.co/moxley321/gemma_3_1b/resolve/main/Gemma3-1B-IT_multi-prefill-seq_q4_ekv4096.litertlm"
