@@ -38,3 +38,9 @@ androidApp/release/baselineProfiles/
 hs_err_pid*.log
 replay_pid*.log
 .artifacts/
+
+# Release signing secrets (see androidApp/build.gradle.kts)
+keystore.properties
+*.jks
+*.keystore
+androidApp/release/mapping.txt
